@@ -1,0 +1,287 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "katgpt",
+      "object": "model",
+      "owned_by": "katgpt",
+      "alias_of": "gpt-5-5",
+      "description": "El KatGPT de siempre: listo y equilibrado."
+    },
+    {
+      "id": "katgpt-fast",
+      "object": "model",
+      "owned_by": "katgpt",
+      "alias_of": "gpt-4o-mini",
+      "description": "El más rápido. Busca en internet."
+    },
+    {
+      "id": "katgpt-pro",
+      "object": "model",
+      "owned_by": "katgpt",
+      "alias_of": "gpt-6",
+      "description": "El más potente."
+    },
+    {
+      "id": "katgpt-coder",
+      "object": "model",
+      "owned_by": "katgpt",
+      "alias_of": "qwen-coder",
+      "description": "Para programar."
+    },
+    {
+      "id": "katgpt-vision",
+      "object": "model",
+      "owned_by": "katgpt",
+      "alias_of": "Qwen3.6-27B",
+      "description": "Ve imágenes (manda image en chat())."
+    },
+    {
+      "id": "katgpt-resumen",
+      "object": "model",
+      "owned_by": "katgpt",
+      "alias_of": "Olala-v1.0-summarise",
+      "description": "Resume textos largos."
+    },
+    {
+      "id": "gpt-4o-mini",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "Rápido y fiable. El de por defecto. Sabe buscar en internet."
+    },
+    {
+      "id": "gpt-4o",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "Más listo que el mini, buen todoterreno."
+    },
+    {
+      "id": "gpt-4",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "El clásico GPT-4."
+    },
+    {
+      "id": "gpt-3.5-turbo",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "Muy rápido, para cosas sencillas."
+    },
+    {
+      "id": "gpt-5-3-mini",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "GPT-5.3 en versión ligera."
+    },
+    {
+      "id": "gpt-5-5",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "GPT-5.5: muy bueno razonando."
+    },
+    {
+      "id": "gpt-5-5-mini",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "GPT-5.5 ligero y rápido."
+    },
+    {
+      "id": "gpt-5-6",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "GPT-5.6."
+    },
+    {
+      "id": "gpt-5-6-mini",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "GPT-5.6 ligero."
+    },
+    {
+      "id": "gpt-6",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "GPT-6: el más potente de la familia."
+    },
+    {
+      "id": "gpt-6-mini",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "GPT-6 ligero."
+    },
+    {
+      "id": "gpt-oss",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "Modelo abierto de OpenAI."
+    },
+    {
+      "id": "gpt-oss-20b",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "GPT",
+      "vision": false,
+      "description": "Modelo abierto de OpenAI (20B)."
+    },
+    {
+      "id": "gemma",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Gemma",
+      "vision": false,
+      "description": "Gemma de Google."
+    },
+    {
+      "id": "gemma-4-26b-a4b",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Gemma",
+      "vision": true,
+      "description": "Gemma 4: ve imágenes."
+    },
+    {
+      "id": "deepseek",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "DeepSeek",
+      "vision": false,
+      "description": "DeepSeek: bueno en mates y código (a veces inestable)."
+    },
+    {
+      "id": "Qwen3.5-9B",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Qwen",
+      "vision": false,
+      "description": "Qwen pequeño y rápido."
+    },
+    {
+      "id": "Qwen3.6-27B",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Qwen",
+      "vision": true,
+      "description": "Qwen 3.6: ve imágenes y razona bien."
+    },
+    {
+      "id": "qwen3.6-35b-a3b",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Qwen",
+      "vision": false,
+      "description": "Qwen 3.6 MoE."
+    },
+    {
+      "id": "qwen3.8-27b",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Qwen",
+      "vision": false,
+      "description": "Qwen 3.8."
+    },
+    {
+      "id": "qwen3-vl-30b-a3b",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Qwen",
+      "vision": true,
+      "description": "Qwen VL: especialista en imágenes."
+    },
+    {
+      "id": "qwen-coder",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Qwen",
+      "vision": false,
+      "description": "Especialista en programar."
+    },
+    {
+      "id": "llama-4-scout",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Llama",
+      "vision": false,
+      "description": "Llama 4 Scout de Meta."
+    },
+    {
+      "id": "llama3.1-8B",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Llama",
+      "vision": false,
+      "description": "Llama 3.1 pequeño."
+    },
+    {
+      "id": "nemotron3-nano-30b",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Nemotron",
+      "vision": false,
+      "description": "Nemotron de NVIDIA."
+    },
+    {
+      "id": "nemotron3-omni-30b",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Nemotron",
+      "vision": false,
+      "description": "Nemotron Omni de NVIDIA."
+    },
+    {
+      "id": "auto",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Otros",
+      "vision": false,
+      "description": "Elige un modelo automáticamente."
+    },
+    {
+      "id": "agent",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Otros",
+      "vision": false,
+      "description": "Modelo pensado para tareas con pasos."
+    },
+    {
+      "id": "laguna-xs-2.1",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Otros",
+      "vision": false,
+      "description": "Laguna XS."
+    },
+    {
+      "id": "Olala-v1.0-summarise",
+      "object": "model",
+      "owned_by": "katgpt",
+      "family": "Otros",
+      "vision": false,
+      "description": "Especialista en resumir textos."
+    }
+  ]
+}
