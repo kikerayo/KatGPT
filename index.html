@@ -160,6 +160,18 @@ body.grad header{background:transparent}
 .colors{display:flex;gap:9px;flex-wrap:wrap}.colors button{width:30px;height:30px;border-radius:50%;border:3px solid transparent}
 .go{width:100%;margin-top:18px;padding:14px;border-radius:14px;font-weight:700;color:#fff;font-size:16px;background:linear-gradient(135deg,#8b5cf6,#22d3ee)}
 .msgE{color:#f87171;font-size:13px;min-height:18px;margin-top:8px}
+/* memoria */
+.memItem{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:12px;padding:10px 10px 10px 13px;margin-top:8px;animation:pop .25s}
+.memItem .t{flex:1;font-size:14.5px;line-height:1.4}.memItem small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+.memItem button{color:var(--dim);padding:2px 8px;font-size:15px}
+.memEmpty{color:var(--dim);text-align:center;padding:24px 10px;font-size:14px}
+.memAdd{display:flex;gap:8px;margin-top:12px}
+.memAdd input{flex:1;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:11px 12px;font:inherit;font-size:15px;outline:0}
+.memAdd button{background:var(--accent);color:#fff;border-radius:12px;padding:0 16px;font-weight:700}
+/* aviso flotante */
+#ktoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-150%);z-index:50;transition:transform .35s cubic-bezier(.2,1.4,.4,1);
+  background:var(--panel);border:1px solid var(--accent);border-radius:16px;padding:10px 16px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.45),0 0 18px var(--glow);max-width:88vw}
+#ktoast.show{transform:translate(-50%,0)}#ktoast small{display:block;color:var(--dim);font-size:12.5px}
 </style>
 </head>
 <body>
@@ -194,11 +206,12 @@ body.grad header{background:transparent}
   <h3>Personalidad</h3><div id="pList"></div></div>
 
 <div class="sheet" id="sSheet"><div class="grab"></div>
-  <div class="seg"><button id="tabVoz" class="on" onclick="setTab('voz')">🔊 Voz</button><button id="tabDis" onclick="setTab('dis')">🎨 Diseño</button></div>
-  <div id="paneVoz"></div><div id="paneDis" style="display:none"></div>
+  <div class="seg"><button id="tabVoz" class="on" onclick="setTab('voz')">🔊 Voz</button><button id="tabDis" onclick="setTab('dis')">🎨 Diseño</button><button id="tabMem" onclick="setTab('mem')">🧠 Memoria</button></div>
+  <div id="paneVoz"></div><div id="paneDis" style="display:none"></div><div id="paneMem" style="display:none"></div>
 </div>
 
 <div id="auth"><div class="card" id="authCard"></div></div>
+<div id="ktoast"></div>
 
 <script>
 const API="https://penguin-ai.pages.dev/v1";
@@ -233,6 +246,42 @@ const DB={get:(k,d)=>{try{const v=LS?LS.getItem("kat_"+k):MEM[k];return v==null?
   set:(k,v)=>{const j=JSON.stringify(v);if(LS)LS.setItem("kat_"+k,j);else MEM[k]=j}};
 let CFG=DB.get("cfg",{model:"gpt-4o-mini",persona:"Normal",usage:{}}), CHATS=DB.get("chats",[]), CUR=null, busy=false;
 const saveCfg=()=>DB.set("cfg",CFG), saveChats=()=>DB.set("chats",CHATS);
+/* ---------- memoria entre chats (se guarda solo en este dispositivo) ---------- */
+let MEMO=DB.get("memoria",{on:true,items:[]});
+const saveMem=()=>DB.set("memoria",MEMO);
+const MEM_RE=/\[\[\s*(recordar|olvidar)\s*:\s*([\s\S]+?)\s*\]\]/gi;
+function memPrompt(){
+  if(!MEMO.on) return "";
+  return "\nMEMORIA: tienes memoria entre chats (se guarda solo en el dispositivo del usuario). Esto es lo que recuerdas de él:\n"+
+    (MEMO.items.map(i=>"- "+i.text).join("\n")||"(nada todavía)")+
+    "\nSi el usuario te cuenta algo importante y duradero sobre él (gustos, proyectos, a qué se dedica, cómo quiere que le respondas) o te pide que recuerdes algo, añade al FINAL de tu respuesta una línea así: [[recordar: el dato, corto y en tercera persona]]"+
+    "\nSi te pide olvidar algo: [[olvidar: el dato tal como está en la lista]]"+
+    "\nNo guardes contraseñas, datos bancarios ni nada muy privado. No guardes cosas que ya recuerdas. Usa lo que recuerdas con naturalidad.";
+}
+function applyMem(text){
+  const ops=[...text.matchAll(MEM_RE)].map(m=>[m[1].toLowerCase(),m[2].trim()]);
+  if(!ops.length) return text;
+  const clean=text.replace(MEM_RE,"").trimEnd();
+  if(!MEMO.on) return clean;
+  for(const [k,v] of ops){
+    if(k==="recordar"){ if(!MEMO.items.some(i=>i.text.toLowerCase()===v.toLowerCase())){ MEMO.items.push({id:Math.random().toString(36).slice(2,10),text:v.slice(0,300),date:new Date().toISOString().slice(0,10)}); ktoast("🧠 Memoria actualizada",v); } }
+    else { const lo=v.toLowerCase(), n=MEMO.items.length; MEMO.items=MEMO.items.filter(i=>!i.text.toLowerCase().includes(lo)&&!lo.includes(i.text.toLowerCase())); if(MEMO.items.length!==n) ktoast("🧠 Olvidado",v); }
+  }
+  saveMem(); return clean;
+}
+let _kt;
+function ktoast(title,text){ const t=$("ktoast"); if(!t) return; t.innerHTML=`<b>${esc(title)}</b>${text?`<small>${esc(text)}</small>`:""}`; t.classList.add("show"); clearTimeout(_kt); _kt=setTimeout(()=>t.classList.remove("show"),3200); }
+function renderMem(){
+  $("paneMem").innerHTML=`<div class="row"><div>Memoria<small>KatGPT recuerda cosas de ti entre chats. Se guarda solo en este móvil.</small></div>${tog(MEMO.on,"MEMO.on=!MEMO.on;saveMem();renderMem()")}</div>
+   <div class="memAdd"><input id="memIn" placeholder="Añadir algo que deba recordar…" onkeydown="if(event.key==='Enter')memAdd()"><button onclick="memAdd()">＋</button></div>
+   ${MEMO.items.length?MEMO.items.slice().reverse().map(i=>`<div class="memItem"><div class="t">${esc(i.text)}<small>${esc(i.date||"")}</small></div><button onclick="memDel('${i.id}')">✕</button></div>`).join(""):`<div class="memEmpty">Todavía no recuerdo nada de ti.<br>Cuéntame cosas en el chat o añádelas aquí. 🐱</div>`}
+   ${MEMO.items.length?`<div class="row" style="border:0;justify-content:center"><button style="color:#f87171;padding:10px" onclick="memClear(this)">Borrar todo</button></div>`:""}`;
+}
+function memAdd(){ const v=$("memIn").value.trim(); if(!v) return; if(!MEMO.items.some(i=>i.text.toLowerCase()===v.toLowerCase())) MEMO.items.push({id:Math.random().toString(36).slice(2,10),text:v.slice(0,300),date:new Date().toISOString().slice(0,10)}); saveMem(); renderMem(); }
+function memDel(id){ MEMO.items=MEMO.items.filter(i=>i.id!==id); saveMem(); renderMem(); }
+function memClear(b){ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="¿Seguro? Toca otra vez"; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent="Borrar todo"; } },3000); return; }
+  MEMO.items=[]; saveMem(); renderMem(); ktoast("🧠 Memoria borrada",""); }
+
 
 /* ---------- ajustes por defecto ---------- */
 CFG.voice=Object.assign({engine:"kat",gender:"mujer",voice:"",rate:1.05,pitch:1,auto:false},CFG.voice||{});
@@ -329,13 +378,13 @@ async function send(override, image){
   $("list").appendChild(t); scrollDown();
   const model=CFG.model, chat=CUR;
   try{
-  const sys=IDENTITY(model)+(ME?` El usuario se llama ${ME.name}.`:"")+" "+(PERSONAS[CFG.persona]||"")+(KatVoice.active?" Estás en modo Live (conversación por voz): responde corto y natural, sin código ni listas.":"");
+  const sys=IDENTITY(model)+(ME?` El usuario se llama ${ME.name}.`:"")+" "+(PERSONAS[CFG.persona]||"")+(KatVoice.active?" Estás en modo Live (conversación por voz): responde corto y natural, sin código ni listas.":"")+memPrompt();
     const msgs=[{role:"system",content:sys},...chat.messages.map(x=>({role:x.role,content:x.content}))];
     if(image) msgs[msgs.length-1]={role:"user",content:[{type:"text",text},{type:"image_url",image_url:{url:image}}]};
     let r;
     if(!image) r=await ask(model,msgs);
     else { let last; for(const vm of VISION){ try{ r=await ask(vm,msgs); break; }catch(e){ last=e; } } if(r===undefined) throw last; }
-    const m={role:"assistant",content:r.text}; if(r.sources.length) m.sources=r.sources; r=r.text; chat.messages.push(m); saveChats(); t.remove();
+    r.text=applyMem(r.text); const m={role:"assistant",content:r.text}; if(r.sources.length) m.sources=r.sources; r=r.text; chat.messages.push(m); saveChats(); t.remove();
     if(chat===CUR){ $("list").appendChild(msgEl(m)); scrollDown(); }
     if(CFG.voice.auto && !KatVoice.active) KatVoice.speak(r);
     return r;
@@ -435,7 +484,27 @@ function start(){
 }
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
-if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+/* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
+const APP_VERSION="1.2.0";
+async function checkWebUpdate(){
+  if(!location.protocol.startsWith("http")) return;
+  try{
+    const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return;
+    const v=(await r.json()).version;
+    if(v && v!==APP_VERSION && sessionStorage.getItem("kat_upd")!==v){
+      sessionStorage.setItem("kat_upd",v); ktoast("🚀 Actualizando KatGPT…","Versión "+v);
+      if(window.caches) for(const k of await caches.keys()) await caches.delete(k);
+      const reg=navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if(reg) await reg.update().catch(()=>{});
+      setTimeout(()=>location.reload(),900);
+    }
+  }catch(_){}
+}
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(()=>{});
+}
+if(sessionStorage.getItem("kat_upd")===APP_VERSION){ sessionStorage.removeItem("kat_upd"); setTimeout(()=>ktoast("✨ KatGPT actualizado","Ya tienes la versión "+APP_VERSION),600); }
+checkWebUpdate();
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkWebUpdate(); });
 </script>
 <script src="katgpt_voice.js"></script>
 <script>
@@ -445,8 +514,8 @@ KatVoice.onSettings = v => { CFG.voice=v; saveCfg(); };
 
 /* ---------- hoja de ajustes ---------- */
 function openSettings(){ setTab(window._tab||"voz"); $("sSheet").classList.add("show"); $("sheetScrim").classList.add("show"); }
-function setTab(t){ window._tab=t; $("tabVoz").classList.toggle("on",t==="voz"); $("tabDis").classList.toggle("on",t==="dis");
-  $("paneVoz").style.display=t==="voz"?"":"none"; $("paneDis").style.display=t==="dis"?"":"none"; t==="voz"?renderVoz():renderDis(); }
+function setTab(t){ window._tab=t; ["voz","dis","mem"].forEach(k=>{ $("tab"+k[0].toUpperCase()+k.slice(1)).classList.toggle("on",t===k); $("pane"+k[0].toUpperCase()+k.slice(1)).style.display=t===k?"":"none"; });
+  t==="voz"?renderVoz():t==="dis"?renderDis():renderMem(); }
 const tog=(on,fn)=>`<button class="tog ${on?"on":""}" onclick="${fn}"></button>`;
 
 function renderVoz(){
