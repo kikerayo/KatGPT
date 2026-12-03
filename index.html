@@ -135,6 +135,15 @@ body.open #drawer{transform:none}body.open #scrim{opacity:1;pointer-events:auto}
 body.grad{background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,var(--accent) 30%,var(--bg)) 0%,var(--bg) 55%),radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--accent2) 22%,var(--bg)) 0%,var(--bg) 50%);background-color:var(--bg)}
 body.grad header{background:transparent}
 
+/* descarga para PC */
+.pcDl{display:flex;align-items:center;gap:14px;max-width:420px;margin:26px auto 0;padding:14px 16px;border-radius:18px;text-align:left;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 28%,var(--card)),color-mix(in srgb,var(--accent2) 20%,var(--card)));
+  border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);color:var(--text);text-decoration:none;box-shadow:0 6px 26px var(--glow)}
+.pcDl:hover{transform:translateY(-2px)}
+.pcDl .i{font-size:30px}.pcDl b{display:block;font-size:15px}.pcDl small{color:var(--dim);font-size:12px}
+.pcDl .go2{margin-left:auto;background:var(--accent);color:#fff;padding:9px 14px;border-radius:12px;font-weight:700;font-size:13px;white-space:nowrap}
+.dlSide{display:block;text-align:center;padding:10px;border-radius:12px;margin-bottom:10px;background:var(--card);color:var(--text);text-decoration:none;font-size:13.5px;font-weight:600}
+
 /* cuenta */
 #auth{position:fixed;inset:0;z-index:30;display:none;overflow-y:auto;padding:calc(var(--st) + 24px) 18px 30px;
   background:radial-gradient(ellipse at 30% 10%,#2a1a6b 0%,transparent 55%),radial-gradient(ellipse at 80% 95%,#0e4a63 0%,transparent 55%),#070816}
@@ -175,6 +184,7 @@ body.grad header{background:transparent}
   <div class="logo"><div class="mark">🐱</div><b>KatGPT</b></div>
   <button class="newBtn" onclick="newChat()">＋ Nuevo chat</button>
   <div id="chatList"></div>
+  <a class="dlSide" id="dlSide" href="https://github.com/kikerayo/KatGPT/releases/latest/download/KatGPT.exe" style="display:none">💻 Descargar para Windows</a>
   <div id="me"></div>
   <div id="usage" onclick="toggleInf()"><canvas id="inf"></canvas><div class="info" id="usageInfo"></div></div>
 </aside>
@@ -192,6 +202,9 @@ body.grad header{background:transparent}
 
 <script>
 const API="https://penguin-ai.pages.dev/v1";
+const IS_PC=!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints>1 && /Mac/.test(navigator.userAgent));
+const EXE_URL="https://github.com/kikerayo/KatGPT/releases/latest/download/KatGPT.exe";
+const PC_CARD=()=>IS_PC?`<a class="pcDl" href="${EXE_URL}"><span class="i">💻</span><span><b>KatGPT para Windows</b><small>Con agente de código, voz y actualizaciones automáticas</small></span><span class="go2">Descargar</span></a>`:"";
 const MODELS=["gpt-4o-mini","gpt-4o","gpt-4","gpt-3.5-turbo","gpt-5-3-mini","gpt-5-5","gpt-5-5-mini","gpt-5-6","gpt-5-6-mini","gpt-6","gpt-6-mini","gpt-oss","gpt-oss-20b",
  "gemma","gemma-4-26b-a4b","deepseek","Qwen3.5-9B","Qwen3.6-27B","qwen3.6-35b-a3b","qwen3.8-27b","qwen3-vl-30b-a3b","qwen-coder",
  "llama-4-scout","llama3.1-8B","nemotron3-nano-30b","nemotron3-omni-30b","auto","agent","laguna-xs-2.1","Olala-v1.0-summarise"];
@@ -222,7 +235,7 @@ let CFG=DB.get("cfg",{model:"gpt-4o-mini",persona:"Normal",usage:{}}), CHATS=DB.
 const saveCfg=()=>DB.set("cfg",CFG), saveChats=()=>DB.set("chats",CHATS);
 
 /* ---------- ajustes por defecto ---------- */
-CFG.voice=Object.assign({voice:"",rate:1.05,pitch:1,auto:false},CFG.voice||{});
+CFG.voice=Object.assign({engine:"kat",gender:"mujer",voice:"",rate:1.05,pitch:1,auto:false},CFG.voice||{});
 CFG.design=Object.assign({mode:"ia",preset:"galaxia",stars:true,grad:true,fs:15.5,rad:18},CFG.design||{});
 const PRESETS={
  galaxia:{name:"Galaxia",bg:"#0b0d1f",panel:"#13163a",accent:"#8b5cf6",accent2:"#22d3ee",user:"#2a2f6b",text:"#e6e8ff"},
@@ -287,7 +300,7 @@ function render(){
   const L=$("list"); L.innerHTML="";
   if(!CUR.messages.length){
     L.innerHTML=`<div id="hello"><div class="big">🐱</div><h1>¿En qué te ayudo${ME?", "+esc(ME.name):""}?</h1><p>KatGPT · gratis e ilimitado</p>
-    <div class="chips">${["Explícame los agujeros negros","Escribe un poema sobre gatos espaciales","Ayúdame con mis deberes de mates","Dame ideas para un videojuego"].map(c=>`<button class="chip" onclick="send(this.textContent)">${c}</button>`).join("")}</div></div>`;
+    <div class="chips">${["Explícame los agujeros negros","Escribe un poema sobre gatos espaciales","Ayúdame con mis deberes de mates","Dame ideas para un videojuego"].map(c=>`<button class="chip" onclick="send(this.textContent)">${c}</button>`).join("")}</div>${PC_CARD()}</div>`;
   } else CUR.messages.forEach(m=>L.appendChild(msgEl(m)));
   renderList(); scrollDown();
 }
@@ -416,6 +429,7 @@ inp.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!/Android|i
 
 /* ---------- arranque ---------- */
 function start(){
+  if(IS_PC) $("dlSide").style.display="block";
   renderMe(); applyTheme(); renderUsage();
   CUR=CHATS[0]||null; if(!CUR) newChat(); else render();
 }
@@ -427,6 +441,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigat
 <script>
 KatVoice.ask = (text, img) => send(text, img);
 KatVoice.settings = CFG.voice;
+KatVoice.onSettings = v => { CFG.voice=v; saveCfg(); };
 
 /* ---------- hoja de ajustes ---------- */
 function openSettings(){ setTab(window._tab||"voz"); $("sSheet").classList.add("show"); $("sheetScrim").classList.add("show"); }
@@ -435,21 +450,43 @@ function setTab(t){ window._tab=t; $("tabVoz").classList.toggle("on",t==="voz");
 const tog=(on,fn)=>`<button class="tog ${on?"on":""}" onclick="${fn}"></button>`;
 
 function renderVoz(){
-  const V=CFG.voice, all=(speechSynthesis.getVoices()||[]);
-  const es=all.filter(v=>/^es/i.test(v.lang)), rest=all.filter(v=>!/^es/i.test(v.lang));
+  const V=CFG.voice, kat=V.engine!=="sistema";
+  const all=(window.speechSynthesis?speechSynthesis.getVoices():[]), es=all.filter(v=>/^es/i.test(v.lang)), rest=all.filter(v=>!/^es/i.test(v.lang));
   const opt=v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===V.voice?"selected":""}>${esc(v.name)} (${v.lang})</option>`;
   $("paneVoz").innerHTML=`
+   <div class="seg"><button class="${kat?"on":""}" onclick="setV('engine','kat')">✨ Voz KatGPT</button><button class="${kat?"":"on"}" onclick="setV('engine','sistema')">📱 Voz del móvil</button></div>
+   ${kat?`
+   <p style="color:var(--dim);font-size:13px;margin:6px 4px 4px">Voces naturales en español neutro que funcionan dentro de KatGPT, en cualquier móvil. Se descargan una vez (unos 60 MB) y se quedan guardadas.</p>
+   <div class="presets" style="grid-template-columns:1fr 1fr">${["hombre","mujer"].map(g=>`<button class="preset ${V.gender===g?"on":""}" onclick="setV('gender','${g}')">
+     <div class="sw" style="height:58px;justify-content:center;align-items:center;font-size:30px;background:linear-gradient(135deg,var(--accent),var(--accent2))">${g==="hombre"?"🧔":"👩"}</div>
+     <div class="nm">${g==="hombre"?"Hombre":"Mujer"} <span id="vs_${g}" style="color:var(--dim);font-weight:400"></span></div></button>`).join("")}</div>
+   <div id="vdl" style="font-size:13px;color:var(--accent2);min-height:18px;margin:2px 4px"></div>`:`
    <div class="row"><div>Voz<small>${es.length} voces en español en este móvil</small></div>
      <select onchange="CFG.voice.voice=this.value;saveCfg()"><option value="">Automática</option>
      ${es.length?`<optgroup label="Español">${es.map(opt).join("")}</optgroup>`:""}${rest.length?`<optgroup label="Otros idiomas">${rest.map(opt).join("")}</optgroup>`:""}</select></div>
-   <div class="row"><div>Velocidad<small id="vr">${(+V.rate).toFixed(2)}×</small></div>
-     <input type="range" min="0.5" max="1.8" step="0.05" value="${V.rate}" oninput="CFG.voice.rate=+this.value;$('vr').textContent=(+this.value).toFixed(2)+'×';saveCfg()"></div>
    <div class="row"><div>Tono<small id="vp">${(+V.pitch).toFixed(2)}</small></div>
-     <input type="range" min="0.5" max="1.8" step="0.05" value="${V.pitch}" oninput="CFG.voice.pitch=+this.value;$('vp').textContent=(+this.value).toFixed(2);saveCfg()"></div>
+     <input type="range" min="0.5" max="1.8" step="0.05" value="${V.pitch}" oninput="CFG.voice.pitch=+this.value;$('vp').textContent=(+this.value).toFixed(2);saveCfg()"></div>`}
+   <div class="row"><div>Velocidad<small id="vr">${(+V.rate).toFixed(2)}×</small></div>
+     <input type="range" min="0.6" max="1.6" step="0.05" value="${V.rate}" oninput="CFG.voice.rate=+this.value;$('vr').textContent=(+this.value).toFixed(2)+'×';saveCfg()"></div>
    <div class="row"><div>Leer respuestas en voz alta<small>En el chat normal, sin entrar al modo Live</small></div>${tog(V.auto,"CFG.voice.auto=!CFG.voice.auto;saveCfg();renderVoz()")}</div>
-   <div class="btnRow"><button class="pri" onclick="KatVoice.speak('¡Hola${ME?" "+esc(ME.name):""}! Soy KatGPT, tu gato espacial. Así sueno ahora.')">▶ Probar voz</button>
-     <button onclick="CFG.voice={voice:'',rate:1.05,pitch:1,auto:false};KatVoice.settings=CFG.voice;saveCfg();renderVoz()">Restablecer</button></div>
-   ${all.length?"":`<p style="color:var(--dim);font-size:13px;margin-top:10px">Las voces aún se están cargando… vuelve a abrir esta pestaña en un segundo.</p>`}`;
+   <div class="btnRow"><button class="pri" id="vtest" onclick="testVoz()">▶ Probar voz</button>
+     <button onclick="CFG.voice={engine:'kat',gender:'mujer',voice:'',rate:1.05,pitch:1,auto:false};KatVoice.settings=CFG.voice;saveCfg();renderVoz()">Restablecer</button></div>`;
+  if(kat) ["hombre","mujer"].forEach(async g=>{ const ok=await KatVoice.katReady(g); const el=$("vs_"+g); if(el) el.textContent=ok?"· lista ✓":"· sin descargar"; });
+}
+function setV(k,v){ CFG.voice[k]=v; KatVoice.settings=CFG.voice; saveCfg(); renderVoz(); if(k==="gender") prepVoz(); }
+async function prepVoz(){
+  const g=CFG.voice.gender; if(await KatVoice.katReady(g)) return true;
+  const el=$("vdl"); if(el) el.textContent="Descargando voz… 0%";
+  try{ await KatVoice.katDownload(g,p=>{ const e=$("vdl"); if(e) e.textContent="Descargando voz… "+p+"%"; });
+    const e=$("vdl"); if(e) e.textContent="¡Voz lista! ✓"; const s=$("vs_"+g); if(s) s.textContent="· lista ✓"; return true; }
+  catch(err){ const e=$("vdl"); if(e) e.textContent="No se pudo descargar la voz. Revisa tu conexión."; return false; }
+}
+async function testVoz(){
+  const b=$("vtest"); b.textContent="⏳ Preparando…";
+  if(CFG.voice.engine!=="sistema") await prepVoz();
+  b.textContent="🔊 Hablando…";
+  await KatVoice.speak("¡Hola"+(ME?" "+ME.name:"")+"! Soy KatGPT, tu gato espacial. Así sueno ahora. ¿Te gusta?");
+  b.textContent="▶ Probar voz";
 }
 if(window.speechSynthesis) speechSynthesis.addEventListener("voiceschanged",()=>{ if($("sSheet").classList.contains("show")&&window._tab==="voz") renderVoz(); });
 

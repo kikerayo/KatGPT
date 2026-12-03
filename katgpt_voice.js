@@ -5,7 +5,7 @@
 */
 (function(){
 const V = window.KatVoice = { transcribe:null, ask:null, active:false, muted:false,
-  settings:{voice:"", rate:1.05, pitch:1} };   // el host puede cambiar settings
+  settings:{engine:"kat", gender:"mujer", voice:"", rate:1.05, pitch:1} };   // el host puede cambiar settings
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let state="idle", level=0, raf=0, stream=null, actx=null;
 
@@ -41,13 +41,16 @@ const css = `
 document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`);
 document.body.insertAdjacentHTML("beforeend", `
 <div id="kv"><div id="kvTop"><b>LIVE</b>KATGPT</div><video id="kvCam" autoplay playsinline muted></video><canvas id="kvOrb"></canvas><div id="kvState">Escuchando…</div><div id="kvText"></div>
- <div id="kvBtns"><button id="kvMute" title="Silenciar micrófono">🎙</button><button id="kvCamBtn" title="Cámara: KatGPT ve lo que le enseñas">📷</button><button id="kvFlip" title="Cambiar cámara">🔄</button><button id="kvSkip" title="Saltar / hablar ya">⏭</button><button id="kvClose" title="Salir del modo voz">✕</button></div>
+ <div id="kvBtns"><button id="kvMute" title="Silenciar micrófono">🎙</button><button id="kvCamBtn" title="Cámara: KatGPT ve lo que le enseñas">📷</button><button id="kvFlip" title="Cambiar cámara">🔄</button><button id="kvGender" title="Cambiar voz (hombre / mujer)">👩</button><button id="kvSkip" title="Saltar / hablar ya">⏭</button><button id="kvClose" title="Salir del modo voz">✕</button></div>
  <div id="kvHint">Modo Live: habla normal, KatGPT te contesta en voz alta. Puedes interrumpirle hablando. Activa 📷 para que vea lo que le enseñas.</div></div>`);
 const $=id=>document.getElementById(id);
 $("kvClose").onclick=()=>V.stop();
+const genderIcon=()=>{ $("kvGender").textContent = (V.settings.gender||"mujer")==="hombre" ? "🧔" : "👩"; };
+$("kvGender").onclick=()=>{ V.settings.engine="kat"; V.settings.gender=(V.settings.gender||"mujer")==="mujer"?"hombre":"mujer"; genderIcon();
+  V.onSettings && V.onSettings(V.settings); V.stopSpeaking(); V.speak(V.settings.gender==="hombre"?"Ahora hablo con voz de hombre.":"Ahora hablo con voz de mujer."); };
 $("kvMute").onclick=()=>{ V.muted=!V.muted; $("kvMute").classList.toggle("on",V.muted); $("kvMute").textContent=V.muted?"🔇":"🎙";
   if(V.muted){ abortListen(); setState("idle","Micrófono en pausa"); } else loop(); };
-$("kvSkip").onclick=()=>{ if(state==="speaking"){ speechSynthesis.cancel(); } else if(state==="listening"){ stopRec && stopRec(); } };
+$("kvSkip").onclick=()=>{ if(state==="speaking"){ V.stopSpeaking(); } else if(state==="listening"){ stopRec && stopRec(); } };
 
 /* ---------- cámara ---------- */
 let cam=null, facing="user";
@@ -77,7 +80,7 @@ async function watchBargeIn(){
     bargeStop=()=>{ on=false; try{src.disconnect()}catch{} };
     const t0=performance.now();
     (function chk(){ if(!on) return; an.getFloatTimeDomainData(buf); let s=0; for(const v of buf) s+=v*v; const rms=Math.sqrt(s/buf.length);
-      if(performance.now()-t0>700 && rms>0.09){ if(++loud>6){ speechSynthesis.cancel(); bargeStop(); return; } } else loud=0;
+      if(performance.now()-t0>700 && rms>0.09){ if(++loud>6){ V.stopSpeaking(); bargeStop(); return; } } else loud=0;
       requestAnimationFrame(chk); })();
   }catch{}
 }
@@ -202,7 +205,58 @@ function pickVoice(){
   if(chosen) return chosen;
   return vs.find(v=>/es[-_]/i.test(v.lang)&&/natural|online|google/i.test(v.name)) || vs.find(v=>/^es/i.test(v.lang)) || null;
 }
-V.speak = function(text){
+/* ---------- voces KatGPT (neuronales, funcionan dentro de la app, no dependen del dispositivo) ---------- */
+V.KAT_VOICES = { hombre:{id:"es_MX-ald-medium", name:"Ald · hombre"}, mujer:{id:"es_MX-claude-high", name:"Claude · mujer"} };
+let ttsLib=null, katAudio=null, speakToken=0;
+async function lib(){
+  if(!ttsLib) ttsLib = await import("https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm");
+  return ttsLib;
+}
+V.katReady = async function(gender){ try{ return (await (await lib()).stored()).includes(V.KAT_VOICES[gender].id); }catch{ return false; } };
+V.katDownload = async function(gender, onProgress){
+  const t = await lib(), id = V.KAT_VOICES[gender].id;
+  await t.download(id, p => onProgress && p.total && onProgress(Math.round(p.loaded*100/p.total)));
+};
+V.stopSpeaking = function(){ speakToken++; if(katAudio){ katAudio.pause(); katAudio=null; } if(window.speechSynthesis) speechSynthesis.cancel(); };
+async function speakKat(parts){
+  const t = await lib(), id = V.KAT_VOICES[V.settings.gender||"mujer"].id, my = ++speakToken;
+  // va generando la siguiente frase mientras suena la actual
+  const synth = s => t.predict({text:s, voiceId:id});
+  let pending = synth(parts[0]);
+  for (let i=0;i<parts.length;i++){
+    const wav = await pending; if(my!==speakToken) return;
+    if (i+1<parts.length) pending = synth(parts[i+1]);
+    await new Promise(r=>{
+      const a = katAudio = new Audio(URL.createObjectURL(wav));
+      a.playbackRate = +V.settings.rate||1; a.preservesPitch = true;
+      a.onended = a.onerror = () => { URL.revokeObjectURL(a.src); r(); };
+      a.play().catch(r);
+    });
+    if(my!==speakToken) return;
+  }
+}
+function speakSystem(parts, solo){
+  return new Promise(res=>{
+    let i=0; const voice=pickVoice(), my=++speakToken;
+    const next=()=>{ if(i>=parts.length||my!==speakToken||(!solo&&!V.active)) return res();
+      const u=new SpeechSynthesisUtterance(parts[i++].trim()); u.lang=voice?voice.lang:"es-ES"; if(voice) u.voice=voice; u.rate=+V.settings.rate||1; u.pitch=+V.settings.pitch||1;
+      u.onend=next; u.onerror=next; speechSynthesis.speak(u); };
+    speechSynthesis.cancel(); next();
+  });
+}
+V.speak = async function(text){
+  V.stopSpeaking();
+  const raw = clean(text).match(/[^.!?\n]+[.!?]*/g)||[];
+  // junta frases cortas para que suene más natural
+  const parts=[]; for(const p of raw.map(s=>s.trim()).filter(Boolean)){ if(parts.length && parts[parts.length-1].length<60) parts[parts.length-1]+=" "+p; else parts.push(p); }
+  if(!parts.length) return;
+  if ((V.settings.engine||"kat")==="kat"){
+    try { await speakKat(parts); return; }
+    catch(e){ console.warn("Voz KatGPT no disponible, uso la del dispositivo:", e); }
+  }
+  return speakSystem(parts, !V.active);
+};
+V.speak_old = function(text){
   return new Promise(res=>{
     const parts=clean(text).match(/[^.!?\n]+[.!?]*/g)||[]; if(!parts.length) return res();
     let i=0; const voice=pickVoice();
@@ -231,6 +285,10 @@ async function loop(){
       let reply;
       try{ reply=(await V.ask(text, img))||""; }catch(e){ reply="Uy, esa IA no respondió. Prueba con otra."; }
       if(!V.active) break;
+      if((V.settings.engine||"kat")==="kat" && !(await V.katReady(V.settings.gender||"mujer"))){
+        setState("thinking","Descargando voz…");
+        try{ await V.katDownload(V.settings.gender||"mujer", p=>$("kvState").textContent="Descargando voz… "+p+"%"); }catch{}
+      }
       setState("speaking","Hablando…"); $("kvText").textContent=clean(reply).slice(0,400);
       if(!V.transcribe) { await V.speak(reply); }            // móvil: el micro del navegador no puede escuchar a la vez
       else { watchBargeIn(); await V.speak(reply); bargeStop&&bargeStop(); }
@@ -239,10 +297,10 @@ async function loop(){
 }
 V.start = function(){
   if(V.active) return; V.active=true; V.muted=false; $("kvMute").classList.remove("on"); $("kvMute").textContent="🎙";
-  $("kv").classList.add("show"); raf=requestAnimationFrame(drawOrb); loop();
+  genderIcon(); $("kv").classList.add("show"); raf=requestAnimationFrame(drawOrb); loop();
 };
 V.stop = function(){
-  V.active=false; camOff(); abortListen(); speechSynthesis.cancel(); cancelAnimationFrame(raf); $("kv").classList.remove("show");
+  V.active=false; camOff(); abortListen(); V.stopSpeaking(); cancelAnimationFrame(raf); $("kv").classList.remove("show");
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
 };
 
