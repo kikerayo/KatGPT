@@ -1,1 +1,94 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><path d="M136 196 L150 96 L222 156 Q256 148 290 156 L362 96 L376 196 Q404 236 398 290 Q384 404 256 412 Q128 404 114 290 Q108 236 136 196 Z" fill="#0b0d1f"/><circle cx="206" cy="272" r="22" fill="#22d3ee"/><circle cx="306" cy="272" r="22" fill="#22d3ee"/><path d="M240 322 L272 322 L256 340 Z" fill="#f472b6"/><circle cx="420" cy="96" r="10" fill="#fff"/><circle cx="86" cy="420" r="7" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="sky" cx="35%" cy="25%" r="90%">
+      <stop offset="0" stop-color="#5b21b6"/>
+      <stop offset=".45" stop-color="#1e1250"/>
+      <stop offset="1" stop-color="#05040f"/>
+    </radialGradient>
+    <radialGradient id="neb" cx="78%" cy="82%" r="55%">
+      <stop offset="0" stop-color="#06b6d4" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#06b6d4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="neb2" cx="15%" cy="85%" r="45%">
+      <stop offset="0" stop-color="#ec4899" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ec4899" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c4b5fd"/>
+      <stop offset=".5" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#4c1d95"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#22d3ee"/>
+      <stop offset=".7" stop-color="#f0abfc"/>
+      <stop offset="1" stop-color="#f0abfc" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="eye" cx="50%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#ecfeff"/>
+      <stop offset=".35" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#0891b2"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="9" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+    <clipPath id="clip"><rect width="512" height="512" rx="116"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <rect width="512" height="512" fill="url(#neb)"/>
+    <rect width="512" height="512" fill="url(#neb2)"/>
+    <!-- estrellas -->
+    <g fill="#fff">
+      <circle cx="70" cy="80" r="3"/><circle cx="430" cy="60" r="2.5"/><circle cx="460" cy="190" r="2"/>
+      <circle cx="52" cy="230" r="2"/><circle cx="110" cy="440" r="2.5"/><circle cx="400" cy="455" r="2"/>
+      <circle cx="300" cy="40" r="1.8"/><circle cx="190" cy="60" r="1.5"/><circle cx="470" cy="330" r="1.8"/>
+    </g>
+    <path d="M412 104 l6 18 18 6 -18 6 -6 18 -6-18 -18-6 18-6z" fill="#fff" filter="url(#glow)"/>
+    <path d="M92 150 l4 11 11 4 -11 4 -4 11 -4-11 -11-4 11-4z" fill="#a5f3fc"/>
+
+    <!-- halo detrás del gato -->
+    <circle cx="256" cy="282" r="150" fill="#8b5cf6" opacity=".45" filter="url(#soft)"/>
+
+    <!-- anillo (parte de atrás) -->
+    <ellipse cx="256" cy="300" rx="215" ry="58" fill="none" stroke="url(#ring)" stroke-width="14"
+             transform="rotate(-16 256 300)" opacity=".55"/>
+
+    <!-- cabeza del gato -->
+    <g filter="url(#glow)">
+      <path d="M140 228 L150 112 Q156 96 170 106 L236 160 Q256 154 276 160 L342 106 Q356 96 362 112 L372 228
+               Q398 270 388 322 Q370 404 256 410 Q142 404 124 322 Q114 270 140 228 Z" fill="url(#fur)"/>
+    </g>
+    <!-- interior orejas -->
+    <path d="M164 132 L170 202 L218 166 Z" fill="#f0abfc" opacity=".8"/>
+    <path d="M348 132 L342 202 L294 166 Z" fill="#f0abfc" opacity=".8"/>
+    <!-- mejillas -->
+    <ellipse cx="176" cy="330" rx="26" ry="15" fill="#f472b6" opacity=".55"/>
+    <ellipse cx="336" cy="330" rx="26" ry="15" fill="#f472b6" opacity=".55"/>
+    <!-- ojos -->
+    <g filter="url(#glow)">
+      <ellipse cx="204" cy="276" rx="34" ry="40" fill="url(#eye)"/>
+      <ellipse cx="308" cy="276" rx="34" ry="40" fill="url(#eye)"/>
+    </g>
+    <ellipse cx="208" cy="282" rx="12" ry="24" fill="#0c0a24"/>
+    <ellipse cx="312" cy="282" rx="12" ry="24" fill="#0c0a24"/>
+    <circle cx="194" cy="258" r="9" fill="#fff"/><circle cx="298" cy="258" r="9" fill="#fff"/>
+    <circle cx="216" cy="298" r="4" fill="#fff" opacity=".8"/><circle cx="320" cy="298" r="4" fill="#fff" opacity=".8"/>
+    <!-- nariz y boca -->
+    <path d="M244 330 Q256 324 268 330 L256 344 Z" fill="#f9a8d4"/>
+    <path d="M256 344 Q248 360 232 356 M256 344 Q264 360 280 356" stroke="#2e1065" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <!-- bigotes -->
+    <g stroke="#e9d5ff" stroke-width="4" stroke-linecap="round" opacity=".85">
+      <path d="M150 316 L82 300"/><path d="M150 334 L80 338"/>
+      <path d="M362 316 L430 300"/><path d="M362 334 L432 338"/>
+    </g>
+
+    <!-- anillo (parte de delante, por debajo de la cara) -->
+    <path d="M44 352 Q256 452 468 248" fill="none" stroke="url(#ring)" stroke-width="14" stroke-linecap="round"
+          filter="url(#glow)"/>
+    <circle cx="430" cy="290" r="11" fill="#fff" filter="url(#glow)"/>
+  </g>
+</svg>

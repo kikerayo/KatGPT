@@ -8,17 +8,18 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
+<script src="katgpt_md.js"></script>
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="KatGPT">
 <meta name="mobile-web-app-capable" content="yes">
 <title>KatGPT</title>
 <style>
-:root{--bg:#0b0d1f;--panel:#13163a;--card:#1c2050;--accent:#8b5cf6;--accent2:#22d3ee;--text:#e6e8ff;--dim:#8a8fc7;
+:root{--rad:18px;--fs:15.5px;--bg:#0b0d1f;--panel:#13163a;--card:#1c2050;--accent:#8b5cf6;--accent2:#22d3ee;--text:#e6e8ff;--dim:#8a8fc7;
   --user:#2a2f6b;--userText:#e6e8ff;--border:rgba(255,255,255,.08);--code:#05060f;--glow:rgba(139,92,246,.35);
   --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15.5px;
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:var(--fs);
   display:flex;flex-direction:column;height:100dvh;transition:background .5s}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #stars{position:fixed;inset:0;pointer-events:none;opacity:var(--starOp,1)}
@@ -35,7 +36,7 @@ header{display:flex;align-items:center;gap:8px;padding:calc(var(--st) + 8px) 10p
 .msg{display:flex;gap:10px;margin-bottom:18px;animation:pop .3s}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}}
 .msg.user{justify-content:flex-end}
-.msg.user .body{background:var(--user);color:var(--userText);padding:10px 14px;border-radius:18px 18px 4px 18px;max-width:82%;
+.msg.user .body{background:var(--user);color:var(--userText);padding:10px 14px;border-radius:var(--rad) var(--rad) 4px var(--rad);max-width:82%;
   white-space:pre-wrap;word-wrap:break-word}
 .av{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:15px;
   background:linear-gradient(135deg,var(--accent),var(--accent2))}
@@ -106,6 +107,34 @@ body.open #drawer{transform:none}body.open #scrim{opacity:1;pointer-events:auto}
 #sheetScrim{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.45);display:none}
 #sheetScrim.show{display:block}
 
+/* ajustes */
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 6px;border-bottom:1px solid var(--border);font-size:15px}
+.row:last-child{border-bottom:0}
+.row small{display:block;color:var(--dim);font-size:12px}
+.row input[type=range]{width:46%;accent-color:var(--accent)}
+.row select{max-width:58%;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px;font:inherit;font-size:14px}
+.row input[type=color]{width:42px;height:32px;border:0;border-radius:10px;background:none;padding:0}
+.tog{width:46px;height:27px;border-radius:27px;background:var(--card);position:relative;flex:none;border:1px solid var(--border)}
+.tog::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:var(--dim);transition:.2s}
+.tog.on{background:var(--accent)}.tog.on::after{left:23px;background:#fff}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin:6px 0}
+.seg button{flex:1;padding:9px;border-radius:9px;font-size:14px;font-weight:600;color:var(--dim)}
+.seg button.on{background:var(--accent);color:#fff}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.preset{border-radius:14px;padding:0;overflow:hidden;border:2px solid transparent;font-size:11px;font-weight:600}
+.preset.on{border-color:var(--text)}
+.preset .sw{height:44px;display:flex;align-items:flex-end;justify-content:flex-end;padding:5px}
+.preset .sw i{width:14px;height:14px;border-radius:50%}
+.preset .nm{padding:5px 2px;background:var(--card)}
+.btnRow{display:flex;gap:8px;margin-top:10px}
+.btnRow button{flex:1;padding:12px;border-radius:12px;background:var(--card);font-weight:600}
+.btnRow button.pri{background:var(--accent);color:#fff}
+#preview{border-radius:16px;padding:12px;margin:6px 0 4px;background:var(--bg);border:1px solid var(--border)}
+#preview .pu{margin-left:auto;width:fit-content;background:var(--user);color:var(--userText);padding:8px 12px;border-radius:var(--rad) var(--rad) 4px var(--rad);font-size:14px}
+#preview .pa{margin-top:8px;font-size:14px;color:var(--text)}#preview .pa b{color:var(--accent)}
+body.grad{background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,var(--accent) 30%,var(--bg)) 0%,var(--bg) 55%),radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--accent2) 22%,var(--bg)) 0%,var(--bg) 50%);background-color:var(--bg)}
+body.grad header{background:transparent}
+
 /* cuenta */
 #auth{position:fixed;inset:0;z-index:30;display:none;overflow-y:auto;padding:calc(var(--st) + 24px) 18px 30px;
   background:radial-gradient(ellipse at 30% 10%,#2a1a6b 0%,transparent 55%),radial-gradient(ellipse at 80% 95%,#0e4a63 0%,transparent 55%),#070816}
@@ -130,6 +159,7 @@ body.open #drawer{transform:none}body.open #scrim{opacity:1;pointer-events:auto}
 <header>
   <button class="hb" onclick="document.body.classList.add('open')">☰</button>
   <button id="modelBtn" onclick="openSheet('mSheet')"><span id="modelName">KatGPT</span><small>▾</small></button>
+  <button class="hb" onclick="openSettings()">⚙</button>
   <button class="hb" onclick="newChat()">✎</button>
 </header>
 <div id="msgs"><div id="list"></div></div>
@@ -152,6 +182,11 @@ body.open #drawer{transform:none}body.open #scrim{opacity:1;pointer-events:auto}
 <div id="sheetScrim" onclick="closeSheets()"></div>
 <div class="sheet" id="mSheet"><div class="grab"></div><div id="mList"></div>
   <h3>Personalidad</h3><div id="pList"></div></div>
+
+<div class="sheet" id="sSheet"><div class="grab"></div>
+  <div class="seg"><button id="tabVoz" class="on" onclick="setTab('voz')">🔊 Voz</button><button id="tabDis" onclick="setTab('dis')">🎨 Diseño</button></div>
+  <div id="paneVoz"></div><div id="paneDis" style="display:none"></div>
+</div>
 
 <div id="auth"><div class="card" id="authCard"></div></div>
 
@@ -186,11 +221,34 @@ const DB={get:(k,d)=>{try{const v=LS?LS.getItem("kat_"+k):MEM[k];return v==null?
 let CFG=DB.get("cfg",{model:"gpt-4o-mini",persona:"Normal",usage:{}}), CHATS=DB.get("chats",[]), CUR=null, busy=false;
 const saveCfg=()=>DB.set("cfg",CFG), saveChats=()=>DB.set("chats",CHATS);
 
+/* ---------- ajustes por defecto ---------- */
+CFG.voice=Object.assign({voice:"",rate:1.05,pitch:1,auto:false},CFG.voice||{});
+CFG.design=Object.assign({mode:"ia",preset:"galaxia",stars:true,grad:true,fs:15.5,rad:18},CFG.design||{});
+const PRESETS={
+ galaxia:{name:"Galaxia",bg:"#0b0d1f",panel:"#13163a",accent:"#8b5cf6",accent2:"#22d3ee",user:"#2a2f6b",text:"#e6e8ff"},
+ atardecer:{name:"Atardecer",bg:"#1a0b14",panel:"#2a1220",accent:"#f97316",accent2:"#ec4899",user:"#4a1d32",text:"#fde8ef"},
+ bosque:{name:"Bosque",bg:"#0b1510",panel:"#12241a",accent:"#22c55e",accent2:"#a3e635",user:"#1d3b2a",text:"#e3f7ea"},
+ oceano:{name:"Océano",bg:"#04121f",panel:"#0a2135",accent:"#0ea5e9",accent2:"#2dd4bf",user:"#123a5c",text:"#e0f2fe"},
+ neon:{name:"Rosa neón",bg:"#12001a",panel:"#22002f",accent:"#ff2bd6",accent2:"#7c3aed",user:"#3d0a4f",text:"#ffe4fb"},
+ hacker:{name:"Hacker",bg:"#000000",panel:"#0a0f0a",accent:"#00ff66",accent2:"#00cc55",user:"#062a12",text:"#b6ffcf"},
+ clarito:{name:"Clarito",bg:"#f7f7fb",panel:"#ffffff",accent:"#7c3aed",accent2:"#06b6d4",user:"#ede9fe",text:"#1e1b2e"},
+ lava:{name:"Lava",bg:"#140606",panel:"#230b0b",accent:"#ef4444",accent2:"#f59e0b",user:"#3f1010",text:"#ffe9e2"},
+ custom:{name:"Mío",bg:"#0b0d1f",panel:"#13163a",accent:"#8b5cf6",accent2:"#22d3ee",user:"#2a2f6b",text:"#e6e8ff"}};
+if(CFG.design.custom) PRESETS.custom=Object.assign(PRESETS.custom,CFG.design.custom);
+const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.299+((n>>8)&255)*.587+(n&255)*.114)/255};
+function themeFromPreset(p){
+  const light=lum(p.bg)>.5, mix=(a,b,k)=>`color-mix(in srgb, ${a} ${k}%, ${b})`;
+  return {bg:p.bg,panel:p.panel,card:mix(p.text,p.panel,light?6:10),accent:p.accent,accent2:p.accent2,text:p.text,
+    dim:mix(p.text,p.bg,55),user:p.user,userText:p.text,code:light?"#1e1f24":"#05060f",glow:mix(p.accent,"transparent",35),stars:light?0:1,name:p.name};
+}
+
 /* ---------- tema ---------- */
 function applyTheme(){
-  const t=THEMES[FAMILY(CFG.model)], r=document.documentElement.style;
+  const D=CFG.design, r=document.documentElement.style;
+  const t= D.mode==="mio" ? themeFromPreset(PRESETS[D.preset]||PRESETS.galaxia) : THEMES[FAMILY(CFG.model)];
   for(const k of["bg","panel","card","accent","accent2","text","dim","user","userText","code","glow"]) r.setProperty("--"+k,t[k]);
-  r.setProperty("--starOp",t.stars); document.querySelector('meta[name=theme-color]').content=t.bg;
+  r.setProperty("--starOp",D.stars?t.stars:0); r.setProperty("--fs",D.fs+"px"); r.setProperty("--rad",D.rad+"px");
+  document.body.classList.toggle("grad",!!D.grad); document.querySelector('meta[name=theme-color]').content=t.bg;
   $("modelName").textContent=pretty(CFG.model);
 }
 
@@ -201,7 +259,8 @@ function md(text){
   for(let i=0;i<p.length;i+=3){ h+=mdB(p[i]); if(i+1<p.length) h+=`<div class="cb"><div class="h"><span>${esc(p[i+1]||"código")}</span><button onclick="cp(this)">Copiar</button></div><pre>${esc(p[i+2].replace(/\n$/,""))}</pre></div>`; }
   return h;
 }
-function mdB(t){const o=[];let l=null;const c=()=>{if(l){o.push(`</${l}>`);l=null}};
+function mdB(t){ return KatMD.block(t); }
+function mdB_old(t){const o=[];let l=null;const c=()=>{if(l){o.push(`</${l}>`);l=null}};
   for(const ln of t.split("\n")){let m;
     if((m=ln.match(/^(#{1,3})\s+(.*)/))){c();o.push(`<h3>${inline(m[2])}</h3>`)}
     else if((m=ln.match(/^\s*[-*•]\s+(.*)/))){if(l!=="ul"){c();l="ul";o.push("<ul>")}o.push(`<li>${inline(m[1])}</li>`)}
@@ -221,7 +280,7 @@ function msgEl(m,err){
   const d=document.createElement("div");
   if(m.role==="user"){d.className="msg user";d.innerHTML=`<div class="body">${esc(m.content)}</div>`;return d}
   d.className="msg ai"+(err?" err":"");
-  d.innerHTML=`<div class="av">🐱</div><div class="body"><div class="who">KatGPT ${err?"":`<button onclick="KatVoice.speak(this.closest('.msg')._t)">🔊</button>`}</div>${err?esc(m.content):md(m.content)}</div>`;
+  d.innerHTML=`<div class="av">🐱</div><div class="body"><div class="who">KatGPT ${err?"":`<button onclick="KatVoice.speak(this.closest('.msg')._t)">🔊</button>`}</div>${err?esc(m.content):md(m.content)+KatMD.sourcesHTML(m.sources)}</div>`;
   d._t=m.content; return d;
 }
 function render(){
@@ -239,7 +298,8 @@ async function ask(model,messages){
   const r=await fetch(API+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model,messages})});
   if(!r.ok) throw new Error("HTTP "+r.status);
   const d=await r.json(); if(d.error) throw new Error(d.error.message||d.error);
-  return d.choices[0].message.content||"";
+  const sources=KatMD.sourcesFrom(d.search_metadata);
+  return {text:KatMD.clean(d.choices[0].message.content||"",sources), sources};
 }
 async function send(override, image){
   const inp=$("input"), text=(typeof override==="string"?override:inp.value).trim();
@@ -251,18 +311,20 @@ async function send(override, image){
   CFG.usage[CFG.model]=(CFG.usage[CFG.model]||0)+1; saveCfg(); renderUsage();
   CUR.updated=Date.now(); CHATS=[CUR,...CHATS.filter(c=>c!==CUR)]; saveChats(); renderList();
   busy=true; $("send").disabled=true;
-  const t=document.createElement("div"); t.className="msg ai"; t.innerHTML=`<div class="av">🐱</div><div class="body typing" style="padding-top:10px"><span></span><span></span><span></span></div>`;
+  const t=document.createElement("div"); t.className="msg ai"; t.innerHTML=KatMD.looksLikeSearch(text)&&!image?`<div class="av">🐱</div><div class="body">${KatMD.searchHTML()}</div>`:`<div class="av">🐱</div><div class="body typing" style="padding-top:10px"><span></span><span></span><span></span></div>`;
+  if(t.querySelector(".srch")) KatMD.animateSearch(t);
   $("list").appendChild(t); scrollDown();
   const model=CFG.model, chat=CUR;
   try{
   const sys=IDENTITY(model)+(ME?` El usuario se llama ${ME.name}.`:"")+" "+(PERSONAS[CFG.persona]||"")+(KatVoice.active?" Estás en modo Live (conversación por voz): responde corto y natural, sin código ni listas.":"");
-    const msgs=[{role:"system",content:sys},...chat.messages];
+    const msgs=[{role:"system",content:sys},...chat.messages.map(x=>({role:x.role,content:x.content}))];
     if(image) msgs[msgs.length-1]={role:"user",content:[{type:"text",text},{type:"image_url",image_url:{url:image}}]};
     let r;
     if(!image) r=await ask(model,msgs);
     else { let last; for(const vm of VISION){ try{ r=await ask(vm,msgs); break; }catch(e){ last=e; } } if(r===undefined) throw last; }
-    const m={role:"assistant",content:r}; chat.messages.push(m); saveChats(); t.remove();
+    const m={role:"assistant",content:r.text}; if(r.sources.length) m.sources=r.sources; r=r.text; chat.messages.push(m); saveChats(); t.remove();
     if(chat===CUR){ $("list").appendChild(msgEl(m)); scrollDown(); }
+    if(CFG.voice.auto && !KatVoice.active) KatVoice.speak(r);
     return r;
   }catch(e){
     t.remove(); $("list").appendChild(msgEl({role:"assistant",content:`No pude responder con ${pretty(model)}: ${e.message}. Prueba con otra IA.`},true)); scrollDown();
@@ -362,6 +424,55 @@ if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
 </script>
 <script src="katgpt_voice.js"></script>
-<script>KatVoice.ask = (text, img) => send(text, img);</script>
+<script>
+KatVoice.ask = (text, img) => send(text, img);
+KatVoice.settings = CFG.voice;
+
+/* ---------- hoja de ajustes ---------- */
+function openSettings(){ setTab(window._tab||"voz"); $("sSheet").classList.add("show"); $("sheetScrim").classList.add("show"); }
+function setTab(t){ window._tab=t; $("tabVoz").classList.toggle("on",t==="voz"); $("tabDis").classList.toggle("on",t==="dis");
+  $("paneVoz").style.display=t==="voz"?"":"none"; $("paneDis").style.display=t==="dis"?"":"none"; t==="voz"?renderVoz():renderDis(); }
+const tog=(on,fn)=>`<button class="tog ${on?"on":""}" onclick="${fn}"></button>`;
+
+function renderVoz(){
+  const V=CFG.voice, all=(speechSynthesis.getVoices()||[]);
+  const es=all.filter(v=>/^es/i.test(v.lang)), rest=all.filter(v=>!/^es/i.test(v.lang));
+  const opt=v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===V.voice?"selected":""}>${esc(v.name)} (${v.lang})</option>`;
+  $("paneVoz").innerHTML=`
+   <div class="row"><div>Voz<small>${es.length} voces en español en este móvil</small></div>
+     <select onchange="CFG.voice.voice=this.value;saveCfg()"><option value="">Automática</option>
+     ${es.length?`<optgroup label="Español">${es.map(opt).join("")}</optgroup>`:""}${rest.length?`<optgroup label="Otros idiomas">${rest.map(opt).join("")}</optgroup>`:""}</select></div>
+   <div class="row"><div>Velocidad<small id="vr">${(+V.rate).toFixed(2)}×</small></div>
+     <input type="range" min="0.5" max="1.8" step="0.05" value="${V.rate}" oninput="CFG.voice.rate=+this.value;$('vr').textContent=(+this.value).toFixed(2)+'×';saveCfg()"></div>
+   <div class="row"><div>Tono<small id="vp">${(+V.pitch).toFixed(2)}</small></div>
+     <input type="range" min="0.5" max="1.8" step="0.05" value="${V.pitch}" oninput="CFG.voice.pitch=+this.value;$('vp').textContent=(+this.value).toFixed(2);saveCfg()"></div>
+   <div class="row"><div>Leer respuestas en voz alta<small>En el chat normal, sin entrar al modo Live</small></div>${tog(V.auto,"CFG.voice.auto=!CFG.voice.auto;saveCfg();renderVoz()")}</div>
+   <div class="btnRow"><button class="pri" onclick="KatVoice.speak('¡Hola${ME?" "+esc(ME.name):""}! Soy KatGPT, tu gato espacial. Así sueno ahora.')">▶ Probar voz</button>
+     <button onclick="CFG.voice={voice:'',rate:1.05,pitch:1,auto:false};KatVoice.settings=CFG.voice;saveCfg();renderVoz()">Restablecer</button></div>
+   ${all.length?"":`<p style="color:var(--dim);font-size:13px;margin-top:10px">Las voces aún se están cargando… vuelve a abrir esta pestaña en un segundo.</p>`}`;
+}
+if(window.speechSynthesis) speechSynthesis.addEventListener("voiceschanged",()=>{ if($("sSheet").classList.contains("show")&&window._tab==="voz") renderVoz(); });
+
+function renderDis(){
+  const D=CFG.design, C=PRESETS.custom;
+  $("paneDis").innerHTML=`
+   <div class="seg"><button class="${D.mode==="ia"?"on":""}" onclick="setD('mode','ia')">Según la IA</button><button class="${D.mode==="mio"?"on":""}" onclick="setD('mode','mio')">Mi diseño</button></div>
+   <div id="preview"><div class="pu">¿Me ayudas con algo?</div><div class="pa"><b>KatGPT</b> · ¡Claro! Así se ve tu diseño 🐱</div></div>
+   ${D.mode==="ia"?`<p style="color:var(--dim);font-size:13px;margin:8px 4px">Los colores cambian solos según la IA que elijas. Pulsa <b>Mi diseño</b> para elegir los tuyos.</p>`:`
+   <h3>Temas</h3><div class="presets">${Object.entries(PRESETS).map(([k,p])=>`<button class="preset ${D.preset===k?"on":""}" onclick="setD('preset','${k}')">
+     <div class="sw" style="background:linear-gradient(135deg,${p.bg},${p.panel})"><i style="background:${p.accent}"></i><i style="background:${p.accent2};margin-left:3px"></i></div><div class="nm">${k==="custom"?"✏️ ":""}${p.name}</div></button>`).join("")}</div>
+   ${D.preset==="custom"?`<h3>Tus colores</h3>
+   ${[["bg","Fondo"],["panel","Paneles"],["accent","Color principal"],["accent2","Color secundario"],["user","Tus burbujas"],["text","Texto"]].map(([k,n])=>
+     `<div class="row">${n}<input type="color" value="${C[k]}" oninput="setC('${k}',this.value)"></div>`).join("")}`:`<p style="color:var(--dim);font-size:13px;margin:4px">Elige <b>✏️ Mío</b> para poner cada color a tu gusto.</p>`}`}
+   <h3>Más</h3>
+   <div class="row">Estrellas de fondo${tog(D.stars,"setD('stars',!CFG.design.stars)")}</div>
+   <div class="row">Fondo con degradado${tog(D.grad,"setD('grad',!CFG.design.grad)")}</div>
+   <div class="row"><div>Tamaño de letra<small>${D.fs}px</small></div><input type="range" min="13" max="20" step="0.5" value="${D.fs}" onchange="setD('fs',+this.value)"></div>
+   <div class="row"><div>Burbujas redondeadas<small>${D.rad}px</small></div><input type="range" min="4" max="28" step="1" value="${D.rad}" onchange="setD('rad',+this.value)"></div>
+   <div class="btnRow"><button onclick="CFG.design={mode:'ia',preset:'galaxia',stars:true,grad:true,fs:15.5,rad:18};saveCfg();applyTheme();renderDis()">Restablecer diseño</button></div>`;
+}
+function setD(k,v){ CFG.design[k]=v; saveCfg(); applyTheme(); renderDis(); }
+function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRESETS.custom); saveCfg(); applyTheme(); }
+</script>
 </body>
 </html>

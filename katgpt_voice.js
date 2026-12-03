@@ -4,7 +4,8 @@
      KatVoice.ask        = async (texto) => respuesta     (envía al chat y devuelve lo que contestó la IA)
 */
 (function(){
-const V = window.KatVoice = { transcribe:null, ask:null, active:false, muted:false };
+const V = window.KatVoice = { transcribe:null, ask:null, active:false, muted:false,
+  settings:{voice:"", rate:1.05, pitch:1} };   // el host puede cambiar settings
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let state="idle", level=0, raf=0, stream=null, actx=null;
 
@@ -197,14 +198,16 @@ function clean(t){
 }
 function pickVoice(){
   const vs=speechSynthesis.getVoices();
+  const chosen=V.settings.voice && vs.find(v=>v.voiceURI===V.settings.voice);
+  if(chosen) return chosen;
   return vs.find(v=>/es[-_]/i.test(v.lang)&&/natural|online|google/i.test(v.name)) || vs.find(v=>/^es/i.test(v.lang)) || null;
 }
 V.speak = function(text){
   return new Promise(res=>{
     const parts=clean(text).match(/[^.!?\n]+[.!?]*/g)||[]; if(!parts.length) return res();
     let i=0; const voice=pickVoice();
-    const next=()=>{ if(i>=parts.length||!V.active) return res();
-      const u=new SpeechSynthesisUtterance(parts[i++].trim()); u.lang="es-ES"; if(voice) u.voice=voice; u.rate=1.05;
+    const solo=!V.active; const next=()=>{ if(i>=parts.length||(!solo&&!V.active)) return res();
+      const u=new SpeechSynthesisUtterance(parts[i++].trim()); u.lang=voice?voice.lang:"es-ES"; if(voice) u.voice=voice; u.rate=+V.settings.rate||1; u.pitch=+V.settings.pitch||1;
       u.onend=next; u.onerror=next; speechSynthesis.speak(u); };
     speechSynthesis.cancel(); next();
   });
