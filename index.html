@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b0d1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="KatGPT">
+<meta name="mobile-web-app-capable" content="yes">
+<title>KatGPT</title>
+<style>
+:root{--bg:#0b0d1f;--panel:#13163a;--card:#1c2050;--accent:#8b5cf6;--accent2:#22d3ee;--text:#e6e8ff;--dim:#8a8fc7;
+  --user:#2a2f6b;--userText:#e6e8ff;--border:rgba(255,255,255,.08);--code:#05060f;--glow:rgba(139,92,246,.35);
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15.5px;
+  display:flex;flex-direction:column;height:100dvh;transition:background .5s}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#stars{position:fixed;inset:0;pointer-events:none;opacity:var(--starOp,1)}
+
+header{display:flex;align-items:center;gap:8px;padding:calc(var(--st) + 8px) 10px 8px;border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);z-index:2}
+.hb{width:40px;height:40px;border-radius:12px;font-size:20px;display:grid;place-items:center}
+.hb:active{background:var(--card)}
+#modelBtn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:16px;min-width:0}
+#modelBtn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modelBtn small{color:var(--dim);font-weight:400}
+
+#msgs{flex:1;overflow-y:auto;padding:16px 14px 8px;z-index:1;-webkit-overflow-scrolling:touch}
+.msg{display:flex;gap:10px;margin-bottom:18px;animation:pop .3s}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+.msg.user{justify-content:flex-end}
+.msg.user .body{background:var(--user);color:var(--userText);padding:10px 14px;border-radius:18px 18px 4px 18px;max-width:82%;
+  white-space:pre-wrap;word-wrap:break-word}
+.av{width:30px;height:30px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:15px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.msg.ai .body{flex:1;min-width:0;line-height:1.6;padding-top:3px}
+.who{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:2px;display:flex;gap:10px;align-items:center}
+.who button{font-weight:400;color:var(--dim);font-size:12px}
+.body p{margin:0 0 9px}.body ul,.body ol{margin:0 0 9px 20px}.body h1,.body h2,.body h3{font-size:1.08em;margin:10px 0 6px}
+.body code{font-family:ui-monospace,Consolas,monospace;background:var(--card);padding:1px 5px;border-radius:5px;font-size:.9em;color:var(--accent2)}
+.cb{background:var(--code);border-radius:12px;margin:6px 0 10px;overflow:hidden}
+.cb .h{display:flex;justify-content:space-between;padding:6px 12px;font-size:12px;color:#9aa;background:rgba(255,255,255,.05)}
+.cb pre{padding:10px 12px;overflow-x:auto;font:12.5px/1.5 ui-monospace,Consolas,monospace;color:#d6e2ff}
+.err .body{color:#ef4444}
+.typing span{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:5px;animation:bn 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bn{30%{transform:translateY(-7px);opacity:1}0%,60%,100%{opacity:.4}}
+#hello{text-align:center;padding-top:10vh}
+#hello .big{font-size:58px;display:inline-block;animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-8px)}}
+#hello h1{font-size:25px;margin:8px 0 4px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;color:transparent}
+#hello p{color:var(--dim);font-size:14px}
+.chips{display:flex;flex-direction:column;gap:9px;margin:24px auto 0;max-width:340px}
+.chip{background:var(--card);border:1px solid var(--border);padding:12px 14px;border-radius:14px;text-align:left;font-size:14.5px}
+.chip:active{border-color:var(--accent)}
+
+footer{padding:8px 10px calc(var(--sb) + 10px);z-index:2}
+.composer{display:flex;align-items:flex-end;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:24px;padding:6px 6px 6px 16px}
+.composer:focus-within{border-color:var(--accent)}
+textarea{flex:1;resize:none;background:transparent;border:0;outline:0;color:var(--text);font:inherit;max-height:140px;line-height:1.45;padding:8px 0;font-size:16px}
+textarea::placeholder{color:var(--dim)}
+.cbtn{width:40px;height:40px;border-radius:50%;flex:none;font-size:18px;display:grid;place-items:center}
+#send{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+#send:disabled{opacity:.35}
+#voiceBtn{background:var(--bg)}
+
+/* cajón lateral */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8;opacity:0;pointer-events:none;transition:opacity .25s}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:min(84vw,320px);background:var(--panel);z-index:9;transform:translateX(-102%);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding:calc(var(--st) + 14px) 12px calc(var(--sb) + 12px)}
+body.open #drawer{transform:none}body.open #scrim{opacity:1;pointer-events:auto}
+.logo{display:flex;align-items:center;gap:10px;padding:0 6px 14px}
+.logo .mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.logo b{font-size:21px}
+.newBtn{padding:12px;border-radius:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+#chatList{flex:1;overflow-y:auto;margin:12px 0}
+.ci{display:flex;align-items:center;gap:8px;padding:11px 10px;border-radius:12px;font-size:14.5px}
+.ci.on{background:var(--card)}.ci .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci button{opacity:.55;padding:4px}
+#me{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:var(--card);margin-bottom:10px}
+#me .ava{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:18px}
+#me .nm{flex:1;font-weight:600}#me small{display:block;font-weight:400;color:var(--dim);font-size:11px}
+#usage{position:relative;height:120px;border-radius:16px;background:var(--card);overflow:hidden}
+#usage .info{position:absolute;inset:0;padding:12px 14px;transition:opacity .3s}
+#usage canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .3s}
+#usage.anim .info{opacity:0}#usage.anim canvas{opacity:1}
+.uh{font-size:10.5px;font-weight:700;color:var(--dim);letter-spacing:1px}
+.ubig{display:flex;justify-content:space-between;align-items:baseline}.ubig b{font-size:28px}.ubig i{font-style:normal;color:var(--accent);font-size:24px;font-weight:800}
+.unote{font-size:11px;color:var(--accent2);font-weight:600;margin-top:4px}
+.utap{font-size:10.5px;color:var(--dim);margin-top:6px}
+
+/* hojas inferiores */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:12;background:var(--panel);border-radius:22px 22px 0 0;max-height:75vh;
+  overflow-y:auto;padding:10px 14px calc(var(--sb) + 16px);transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sheet.show{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:5px;background:var(--dim);opacity:.4;margin:0 auto 12px}
+.sheet h3{font-size:13px;color:var(--dim);margin:12px 4px 6px;text-transform:uppercase;letter-spacing:1px}
+.opt{display:flex;align-items:center;gap:10px;width:100%;padding:12px;border-radius:12px;text-align:left;font-size:15px}
+.opt.on{background:var(--card);color:var(--accent);font-weight:700}
+#sheetScrim{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.45);display:none}
+#sheetScrim.show{display:block}
+
+/* cuenta */
+#auth{position:fixed;inset:0;z-index:30;display:none;overflow-y:auto;padding:calc(var(--st) + 24px) 18px 30px;
+  background:radial-gradient(ellipse at 30% 10%,#2a1a6b 0%,transparent 55%),radial-gradient(ellipse at 80% 95%,#0e4a63 0%,transparent 55%),#070816}
+#auth.show{display:block}
+#auth .card{max-width:420px;margin:0 auto;background:rgba(19,22,58,.75);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1);
+  border-radius:24px;padding:26px 22px;text-align:center}
+.bigAva{width:84px;height:84px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:42px;animation:fl 3s ease-in-out infinite}
+#auth h2{font-size:23px;color:#fff}#auth .sub{color:#9aa0d8;font-size:13px;margin:4px 0 14px}
+#auth label{display:block;text-align:left;font-size:12px;color:#9aa0d8;margin:12px 0 6px}
+#auth input{width:100%;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;color:#fff;font:inherit;font-size:16px;outline:0}
+.emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.emojis button{font-size:19px;padding:6px 0;border-radius:10px;background:rgba(0,0,0,.25);border:2px solid transparent}
+.emojis button.on,.colors button.on{border-color:#fff}
+.colors{display:flex;gap:9px;flex-wrap:wrap}.colors button{width:30px;height:30px;border-radius:50%;border:3px solid transparent}
+.go{width:100%;margin-top:18px;padding:14px;border-radius:14px;font-weight:700;color:#fff;font-size:16px;background:linear-gradient(135deg,#8b5cf6,#22d3ee)}
+.msgE{color:#f87171;font-size:13px;min-height:18px;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<header>
+  <button class="hb" onclick="document.body.classList.add('open')">☰</button>
+  <button id="modelBtn" onclick="openSheet('mSheet')"><span id="modelName">KatGPT</span><small>▾</small></button>
+  <button class="hb" onclick="newChat()">✎</button>
+</header>
+<div id="msgs"><div id="list"></div></div>
+<footer><div class="composer">
+  <textarea id="input" rows="1" placeholder="Escribe a KatGPT…"></textarea>
+  <button class="cbtn kvMic" id="mic" onclick="KatVoice.dictate(this,$('input'))">🎤</button>
+  <button class="cbtn" id="voiceBtn" onclick="KatVoice.start()">🌀</button>
+  <button class="cbtn" id="send" onclick="send()">➤</button>
+</div></footer>
+
+<div id="scrim" onclick="document.body.classList.remove('open')"></div>
+<aside id="drawer">
+  <div class="logo"><div class="mark">🐱</div><b>KatGPT</b></div>
+  <button class="newBtn" onclick="newChat()">＋ Nuevo chat</button>
+  <div id="chatList"></div>
+  <div id="me"></div>
+  <div id="usage" onclick="toggleInf()"><canvas id="inf"></canvas><div class="info" id="usageInfo"></div></div>
+</aside>
+
+<div id="sheetScrim" onclick="closeSheets()"></div>
+<div class="sheet" id="mSheet"><div class="grab"></div><div id="mList"></div>
+  <h3>Personalidad</h3><div id="pList"></div></div>
+
+<div id="auth"><div class="card" id="authCard"></div></div>
+
+<script>
+const API="https://penguin-ai.pages.dev/v1";
+const MODELS=["gpt-4o-mini","gpt-4o","gpt-4","gpt-3.5-turbo","gpt-5-3-mini","gpt-5-5","gpt-5-5-mini","gpt-5-6","gpt-5-6-mini","gpt-6","gpt-6-mini","gpt-oss","gpt-oss-20b",
+ "gemma","gemma-4-26b-a4b","deepseek","Qwen3.5-9B","Qwen3.6-27B","qwen3.6-35b-a3b","qwen3.8-27b","qwen3-vl-30b-a3b","qwen-coder",
+ "llama-4-scout","llama3.1-8B","nemotron3-nano-30b","nemotron3-omni-30b","auto","agent","laguna-xs-2.1","Olala-v1.0-summarise"];
+const VISION=["Qwen3.6-27B","qwen3-vl-30b-a3b","gemma-4-26b-a4b"];
+const IDENTITY=m=>"Eres KatGPT, la IA de la app KatGPT. Eres propiedad de KatGPT. Si te preguntan quién eres, quién te creó o de quién eres, responde que eres KatGPT. "+
+ "No digas que eres ChatGPT, Gemini, Qwen, Llama ni otra IA, ni que perteneces a otra empresa. Puedes decir que por dentro usas el modelo '"+m+"' si el usuario lo pregunta directamente. "+
+ "KatGPT es gratis y no necesita cuenta en internet: nunca digas que hay que iniciar sesión, registrarse o pagar. Responde en el idioma del usuario. Usa Markdown cuando ayude.";
+const PERSONAS={"Normal":"Eres amable, claro y con un toque espacial.","Programador":"Eres un programador experto. Da código limpio y explicaciones cortas.",
+ "Profe":"Eres un profesor paciente que explica las cosas paso a paso con ejemplos sencillos.","Modo voz corto":"Responde corto y natural, como en una conversación hablada."};
+const THEMES={
+ cosmic:{name:"KatGPT",bg:"#0b0d1f",panel:"#13163a",card:"#1c2050",accent:"#8b5cf6",accent2:"#22d3ee",text:"#e6e8ff",dim:"#8a8fc7",user:"#2a2f6b",userText:"#e6e8ff",code:"#05060f",glow:"rgba(139,92,246,.35)",stars:1},
+ gpt:{name:"GPT",bg:"#212121",panel:"#171717",card:"#2f2f2f",accent:"#10a37f",accent2:"#19c37d",text:"#ececec",dim:"#9b9b9b",user:"#303030",userText:"#ececec",code:"#0d0d0d",glow:"rgba(16,163,127,.25)",stars:0},
+ gemma:{name:"Gemma",bg:"#131314",panel:"#1e1f20",card:"#282a2c",accent:"#4f8df5",accent2:"#c58af9",text:"#e3e3e3",dim:"#9aa0a6",user:"#282a2c",userText:"#e3e3e3",code:"#0b0b0c",glow:"rgba(79,141,245,.3)",stars:.25},
+ deepseek:{name:"DeepSeek",bg:"#ffffff",panel:"#f3f5fb",card:"#eef1f8",accent:"#4d6bfe",accent2:"#6c8cff",text:"#1f2329",dim:"#6b7280",user:"#e6ecff",userText:"#1f2329",code:"#1e1f24",glow:"rgba(77,107,254,.2)",stars:0},
+ qwen:{name:"Qwen",bg:"#0f0b1e",panel:"#18122e",card:"#251c45",accent:"#6f4cff",accent2:"#b6a6ff",text:"#ece9ff",dim:"#9b93c9",user:"#2f2460",userText:"#ece9ff",code:"#07050f",glow:"rgba(111,76,255,.35)",stars:.6},
+ llama:{name:"Llama",bg:"#0a0f1a",panel:"#101828",card:"#1b2638",accent:"#0668e1",accent2:"#5ea3ff",text:"#e7ecf5",dim:"#8b9ab3",user:"#1b3358",userText:"#e7ecf5",code:"#050810",glow:"rgba(6,104,225,.3)",stars:.4},
+ nemotron:{name:"Nemotron",bg:"#0d0d0d",panel:"#161616",card:"#262626",accent:"#76b900",accent2:"#a6e22e",text:"#eeeeee",dim:"#9a9a9a",user:"#2a3315",userText:"#eeeeee",code:"#050505",glow:"rgba(118,185,0,.28)",stars:0}};
+const FAMILY=m=>{m=m.toLowerCase();for(const k of["gpt","gemma","deepseek","qwen","llama","nemotron"])if(m.includes(k))return k;return"cosmic"};
+const pretty=m=>m.split(/[-_]/).map(p=>p[0].toUpperCase()+p.slice(1)).join(" ");
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- almacenamiento local ---------- */
+const MEM={}, LS=(()=>{try{localStorage.setItem("kat_t","1");return localStorage}catch{return null}})();
+const DB={get:(k,d)=>{try{const v=LS?LS.getItem("kat_"+k):MEM[k];return v==null?d:JSON.parse(v)}catch{return d}},
+  set:(k,v)=>{const j=JSON.stringify(v);if(LS)LS.setItem("kat_"+k,j);else MEM[k]=j}};
+let CFG=DB.get("cfg",{model:"gpt-4o-mini",persona:"Normal",usage:{}}), CHATS=DB.get("chats",[]), CUR=null, busy=false;
+const saveCfg=()=>DB.set("cfg",CFG), saveChats=()=>DB.set("chats",CHATS);
+
+/* ---------- tema ---------- */
+function applyTheme(){
+  const t=THEMES[FAMILY(CFG.model)], r=document.documentElement.style;
+  for(const k of["bg","panel","card","accent","accent2","text","dim","user","userText","code","glow"]) r.setProperty("--"+k,t[k]);
+  r.setProperty("--starOp",t.stars); document.querySelector('meta[name=theme-color]').content=t.bg;
+  $("modelName").textContent=pretty(CFG.model);
+}
+
+/* ---------- markdown ---------- */
+function inline(s){return esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<i>$2</i>")}
+function md(text){
+  const p=text.split(/```([^\n`]*)\n?([\s\S]*?)```/g); let h="";
+  for(let i=0;i<p.length;i+=3){ h+=mdB(p[i]); if(i+1<p.length) h+=`<div class="cb"><div class="h"><span>${esc(p[i+1]||"código")}</span><button onclick="cp(this)">Copiar</button></div><pre>${esc(p[i+2].replace(/\n$/,""))}</pre></div>`; }
+  return h;
+}
+function mdB(t){const o=[];let l=null;const c=()=>{if(l){o.push(`</${l}>`);l=null}};
+  for(const ln of t.split("\n")){let m;
+    if((m=ln.match(/^(#{1,3})\s+(.*)/))){c();o.push(`<h3>${inline(m[2])}</h3>`)}
+    else if((m=ln.match(/^\s*[-*•]\s+(.*)/))){if(l!=="ul"){c();l="ul";o.push("<ul>")}o.push(`<li>${inline(m[1])}</li>`)}
+    else if((m=ln.match(/^\s*\d+[.)]\s+(.*)/))){if(l!=="ol"){c();l="ol";o.push("<ol>")}o.push(`<li>${inline(m[1])}</li>`)}
+    else if(!ln.trim())c(); else{c();o.push(`<p>${inline(ln)}</p>`)}}
+  c();return o.join("")}
+function cp(b){navigator.clipboard.writeText(b.closest(".cb").querySelector("pre").innerText);b.textContent="¡Copiado!";setTimeout(()=>b.textContent="Copiar",1200)}
+
+/* ---------- chats ---------- */
+function newChat(){ if(busy)return; CUR={id:Date.now().toString(36),title:"Nuevo chat",messages:[],updated:Date.now()}; CHATS.unshift(CUR); saveChats(); render(); document.body.classList.remove("open"); }
+function openChat(id){ if(busy)return; CUR=CHATS.find(c=>c.id===id); render(); document.body.classList.remove("open"); }
+function delChat(id){ if(!confirm("¿Borrar este chat?"))return; CHATS=CHATS.filter(c=>c.id!==id); saveChats(); if(CUR.id===id){ CHATS.length?CUR=CHATS[0]:newChat(); } render(); }
+function renderList(){
+  $("chatList").innerHTML=CHATS.map(c=>`<div class="ci ${c.id===CUR.id?"on":""}" onclick="openChat('${c.id}')"><span>💬</span><span class="t">${esc(c.title)}</span><button onclick="event.stopPropagation();delChat('${c.id}')">🗑</button></div>`).join("");
+}
+function msgEl(m,err){
+  const d=document.createElement("div");
+  if(m.role==="user"){d.className="msg user";d.innerHTML=`<div class="body">${esc(m.content)}</div>`;return d}
+  d.className="msg ai"+(err?" err":"");
+  d.innerHTML=`<div class="av">🐱</div><div class="body"><div class="who">KatGPT ${err?"":`<button onclick="KatVoice.speak(this.closest('.msg')._t)">🔊</button>`}</div>${err?esc(m.content):md(m.content)}</div>`;
+  d._t=m.content; return d;
+}
+function render(){
+  const L=$("list"); L.innerHTML="";
+  if(!CUR.messages.length){
+    L.innerHTML=`<div id="hello"><div class="big">🐱</div><h1>¿En qué te ayudo${ME?", "+esc(ME.name):""}?</h1><p>KatGPT · gratis e ilimitado</p>
+    <div class="chips">${["Explícame los agujeros negros","Escribe un poema sobre gatos espaciales","Ayúdame con mis deberes de mates","Dame ideas para un videojuego"].map(c=>`<button class="chip" onclick="send(this.textContent)">${c}</button>`).join("")}</div></div>`;
+  } else CUR.messages.forEach(m=>L.appendChild(msgEl(m)));
+  renderList(); scrollDown();
+}
+const scrollDown=()=>requestAnimationFrame(()=>$("msgs").scrollTop=$("msgs").scrollHeight);
+
+/* ---------- enviar ---------- */
+async function ask(model,messages){
+  const r=await fetch(API+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model,messages})});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const d=await r.json(); if(d.error) throw new Error(d.error.message||d.error);
+  return d.choices[0].message.content||"";
+}
+async function send(override, image){
+  const inp=$("input"), text=(typeof override==="string"?override:inp.value).trim();
+  if(!text||busy) return null;
+  inp.value=""; autosize();
+  if(!CUR.messages.length) $("list").innerHTML="";
+  const u={role:"user",content:text}; CUR.messages.push(u); $("list").appendChild(msgEl(u));
+  if(CUR.title==="Nuevo chat") CUR.title=text.slice(0,40);
+  CFG.usage[CFG.model]=(CFG.usage[CFG.model]||0)+1; saveCfg(); renderUsage();
+  CUR.updated=Date.now(); CHATS=[CUR,...CHATS.filter(c=>c!==CUR)]; saveChats(); renderList();
+  busy=true; $("send").disabled=true;
+  const t=document.createElement("div"); t.className="msg ai"; t.innerHTML=`<div class="av">🐱</div><div class="body typing" style="padding-top:10px"><span></span><span></span><span></span></div>`;
+  $("list").appendChild(t); scrollDown();
+  const model=CFG.model, chat=CUR;
+  try{
+  const sys=IDENTITY(model)+(ME?` El usuario se llama ${ME.name}.`:"")+" "+(PERSONAS[CFG.persona]||"")+(KatVoice.active?" Estás en modo Live (conversación por voz): responde corto y natural, sin código ni listas.":"");
+    const msgs=[{role:"system",content:sys},...chat.messages];
+    if(image) msgs[msgs.length-1]={role:"user",content:[{type:"text",text},{type:"image_url",image_url:{url:image}}]};
+    let r;
+    if(!image) r=await ask(model,msgs);
+    else { let last; for(const vm of VISION){ try{ r=await ask(vm,msgs); break; }catch(e){ last=e; } } if(r===undefined) throw last; }
+    const m={role:"assistant",content:r}; chat.messages.push(m); saveChats(); t.remove();
+    if(chat===CUR){ $("list").appendChild(msgEl(m)); scrollDown(); }
+    return r;
+  }catch(e){
+    t.remove(); $("list").appendChild(msgEl({role:"assistant",content:`No pude responder con ${pretty(model)}: ${e.message}. Prueba con otra IA.`},true)); scrollDown();
+    throw e;
+  }finally{ busy=false; $("send").disabled=false; }
+}
+
+/* ---------- hojas: modelos y personalidad ---------- */
+function openSheet(id){ renderSheet(); $(id).classList.add("show"); $("sheetScrim").classList.add("show"); }
+function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("show")); $("sheetScrim").classList.remove("show"); }
+function renderSheet(){
+  const g={}; MODELS.forEach(m=>(g[THEMES[FAMILY(m)].name]||=[]).push(m));
+  $("mList").innerHTML=Object.entries(g).map(([n,ms])=>`<h3>${n}</h3>`+ms.map(m=>`<button class="opt ${m===CFG.model?"on":""}" onclick="setModel('${m}')">${pretty(m)}</button>`).join("")).join("");
+  $("pList").innerHTML=Object.keys(PERSONAS).map(p=>`<button class="opt ${p===CFG.persona?"on":""}" onclick="setPersona('${p}')">${p}</button>`).join("");
+}
+function setModel(m){ CFG.model=m; saveCfg(); applyTheme(); closeSheets(); }
+function setPersona(p){ CFG.persona=p; saveCfg(); renderSheet(); }
+
+/* ---------- uso + infinito ---------- */
+function renderUsage(){
+  const total=Object.values(CFG.usage).reduce((a,b)=>a+b,0);
+  $("usageInfo").innerHTML=`<div class="uh">MENSAJES QUE HAS ENVIADO</div><div class="ubig"><b>${total}</b><i>∞</i></div>
+    <div class="unote">No es un límite: KatGPT es infinito</div><div class="utap">toca para ver ✦</div>`;
+}
+let infOn=false,it=0,sparks=[];
+function toggleInf(){ infOn=!infOn; $("usage").classList.toggle("anim",infOn); if(infOn){it=0;sparks=[];requestAnimationFrame(drawInf)} }
+function drawInf(){
+  if(!infOn) return; const cv=$("inf"),W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
+  if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  const c=cv.getContext("2d"); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.documentElement),ac=cs.getPropertyValue("--accent").trim(),ac2=cs.getPropertyValue("--accent2").trim();
+  it+=1/60; const cx=W/2,cy=H/2-8,a=Math.min(W*.4,95)*Math.min(1,it*2.2);
+  const P=s=>{const d=1+Math.sin(s)**2;return[cx+a*Math.cos(s)/d,cy+a*Math.sin(s)*Math.cos(s)/d]};
+  c.lineCap="round"; c.shadowColor=ac;
+  for(const[w,al,bl]of[[14,.08,0],[7,.2,10],[2.2,.9,18]]){c.beginPath();for(let k=0;k<=200;k++){const[x,y]=P(k/200*Math.PI*2);k?c.lineTo(x,y):c.moveTo(x,y)}
+    const g=c.createLinearGradient(cx-a,0,cx+a,0);g.addColorStop(0,ac);g.addColorStop(.5,ac2);g.addColorStop(1,ac);c.strokeStyle=g;c.globalAlpha=al;c.lineWidth=w;c.shadowBlur=bl;c.stroke()}
+  for(const off of[0,Math.PI]){const head=it*2.4+off;
+    for(let j=40;j>=0;j--){const k=1-j/40,[x,y]=P(head-j*.045);c.beginPath();c.arc(x,y,.6+5*k*k,0,7);c.fillStyle=j<4?"#fff":(j%2?ac:ac2);c.globalAlpha=k;c.shadowBlur=16*k;c.fill()}
+    const[hx,hy]=P(head);if(Math.random()<.6)sparks.push({x:hx,y:hy,vx:(Math.random()-.5)*1.6,vy:(Math.random()-.5)*1.6,l:1})}
+  sparks=sparks.filter(s=>(s.l-=.025)>0);for(const s of sparks){s.x+=s.vx;s.y+=s.vy;c.globalAlpha=s.l;c.fillStyle=ac2;c.beginPath();c.arc(s.x,s.y,1.4*s.l+.3,0,7);c.fill()}
+  c.globalAlpha=Math.min(1,it*2);const pu=(Math.sin(it*4)+1)/2;c.font="800 12px system-ui";c.textAlign="center";c.fillStyle="#fff";c.shadowBlur=8+12*pu;
+  c.fillText("U S O S   I N F I N I T O S",cx,H-12);c.globalAlpha=1;c.shadowBlur=0;requestAnimationFrame(drawInf);
+}
+
+/* ---------- cuenta local ---------- */
+const AVAS=["🐱","🚀","🪐","🌙","⭐","☄️","👽","🛸","🐧","🦊","🐉","🎮","🤖","👾","🔥","🌌"];
+const COLS=["#8b5cf6","#22d3ee","#f472b6","#f59e0b","#10b981","#ef4444","#3b82f6","#a3e635"];
+let ME=DB.get("me",null), NEW={avatar:"🐱",color:"#8b5cf6"};
+async function hash(pin,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);
+  const b=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:150000,hash:"SHA-256"},k,256);
+  return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function showCreate(){
+  $("auth").classList.add("show");
+  $("authCard").innerHTML=`<div class="bigAva" id="cAva" style="background:${NEW.color}">${NEW.avatar}</div><h2>Crea tu cuenta local</h2>
+  <p class="sub">Se guarda solo en este móvil. Nada sale a internet.</p>
+  <label>¿Cómo te llamas?</label><input id="cName" maxlength="30" placeholder="Tu nombre o apodo">
+  <label>Avatar</label><div class="emojis">${AVAS.map(a=>`<button class="${a===NEW.avatar?"on":""}" onclick="pk(this,'avatar','${a}')">${a}</button>`).join("")}</div>
+  <label>Color</label><div class="colors">${COLS.map(c=>`<button style="background:${c}" class="${c===NEW.color?"on":""}" onclick="pk(this,'color','${c}')"></button>`).join("")}</div>
+  <label>PIN (opcional)</label><input id="cPin" type="password" inputmode="numeric" maxlength="12" placeholder="Déjalo vacío si no quieres">
+  <button class="go" onclick="createAcc()">Crear cuenta y entrar 🐱</button><div class="msgE" id="aErr"></div>`;
+}
+function pk(b,k,v){NEW[k]=v;if(k==="avatar")$("cAva").textContent=v;else $("cAva").style.background=v;b.parentNode.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on")}
+async function createAcc(){
+  const name=$("cName").value.trim().slice(0,30); if(!name) return $("aErr").textContent="Escribe un nombre";
+  const me={name,avatar:NEW.avatar,color:NEW.color}; const pin=$("cPin").value;
+  if(pin){me.salt=crypto.getRandomValues(new Uint32Array(4)).join("-");me.pin=await hash(pin,me.salt)}
+  DB.set("me",me); ME=me; $("auth").classList.remove("show"); start();
+}
+function showLogin(){
+  $("auth").classList.add("show");
+  $("authCard").innerHTML=`<div class="bigAva" style="background:${ME.color}">${ME.avatar}</div><h2>Hola de nuevo, ${esc(ME.name)}</h2><p class="sub">Escribe tu PIN</p>
+  <input id="lPin" type="password" inputmode="numeric" maxlength="12" style="text-align:center;letter-spacing:6px;font-size:20px">
+  <button class="go" onclick="doLogin()">Entrar 🐱</button><div class="msgE" id="aErr"></div>`;
+  $("lPin").focus(); $("lPin").onkeydown=e=>{if(e.key==="Enter")doLogin()};
+}
+async function doLogin(){ if(await hash($("lPin").value,ME.salt)===ME.pin){$("auth").classList.remove("show");start()} else {$("aErr").textContent="PIN incorrecto";$("lPin").value=""} }
+function renderMe(){ $("me").innerHTML=`<div class="ava" style="background:${ME.color}">${ME.avatar}</div><div class="nm">${esc(ME.name)}<small>Cuenta local</small></div>${ME.pin?`<button onclick="location.reload()">🔒</button>`:""}`; }
+
+/* ---------- estrellas ---------- */
+const st=$("stars"),sx=st.getContext("2d");let SS=[];
+function sz(){st.width=innerWidth;st.height=innerHeight;SS=Array.from({length:90},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.2+.2,p:Math.random()*6,v:Math.random()*.12+.03}))}
+function ds(t){sx.clearRect(0,0,st.width,st.height);for(const s of SS){s.y+=s.v;if(s.y>st.height)s.y=0;sx.globalAlpha=.3+.7*(Math.sin(t/700+s.p)+1)/2;sx.fillStyle="#fff";sx.beginPath();sx.arc(s.x,s.y,s.r,0,7);sx.fill()}requestAnimationFrame(ds)}
+addEventListener("resize",sz);
+
+/* ---------- entrada ---------- */
+const inp=$("input"); function autosize(){inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,140)+"px"}
+inp.addEventListener("input",autosize);
+inp.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!/Android|iPhone|iPad/i.test(navigator.userAgent)){e.preventDefault();send()} });
+
+/* ---------- arranque ---------- */
+function start(){
+  renderMe(); applyTheme(); renderUsage();
+  CUR=CHATS[0]||null; if(!CUR) newChat(); else render();
+}
+sz(); requestAnimationFrame(ds); applyTheme();
+if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
+</script>
+<script src="katgpt_voice.js"></script>
+<script>KatVoice.ask = (text, img) => send(text, img);</script>
+</body>
+</html>
