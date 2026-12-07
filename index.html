@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <script src="katgpt_md.js"></script>
+<script src="katgpt_files.js"></script>
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="KatGPT">
 <meta name="mobile-web-app-capable" content="yes">
@@ -62,7 +63,7 @@ header{display:flex;align-items:center;gap:8px;padding:calc(var(--st) + 8px) 10p
 .chip:active{border-color:var(--accent)}
 
 footer{padding:8px 10px calc(var(--sb) + 10px);z-index:2}
-.composer{display:flex;align-items:flex-end;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:24px;padding:6px 6px 6px 16px}
+.composer{display:flex;align-items:flex-end;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:24px;padding:6px 6px 6px 6px}
 .composer:focus-within{border-color:var(--accent)}
 textarea{flex:1;resize:none;background:transparent;border:0;outline:0;color:var(--text);font:inherit;max-height:140px;line-height:1.45;padding:8px 0;font-size:16px}
 textarea::placeholder{color:var(--dim)}
@@ -184,7 +185,8 @@ body.grad header{background:transparent}
   <button class="hb" onclick="newChat()">✎</button>
 </header>
 <div id="msgs"><div id="list"></div></div>
-<footer><div class="composer">
+<footer><div class="kfChips" id="kfChips"></div><div class="composer">
+  <button class="cbtn" id="attBtn" aria-label="Adjuntar">📎</button>
   <textarea id="input" rows="1" placeholder="Escribe a KatGPT…"></textarea>
   <button class="cbtn kvMic" id="mic" onclick="KatVoice.dictate(this,$('input'))">🎤</button>
   <button class="cbtn" id="voiceBtn" onclick="KatVoice.start()">🌀</button>
@@ -340,7 +342,7 @@ function renderList(){
 }
 function msgEl(m,err){
   const d=document.createElement("div");
-  if(m.role==="user"){d.className="msg user";d.innerHTML=`<div class="body">${esc(m.content)}</div>`;return d}
+  if(m.role==="user"){d.className="msg user";d.innerHTML=`<div class="body" style="${m.content?"":"padding:6px"}">${KatFiles.bubbleHTML(m.files)}${m.content?esc(m.content):""}</div>`;return d}
   d.className="msg ai"+(err?" err":"");
   d.innerHTML=`<div class="av">🐱</div><div class="body"><div class="who">KatGPT ${err?"":`<button onclick="KatVoice.speak(this.closest('.msg')._t)">🔊</button>`}</div>${err?esc(m.content):md(m.content)+KatMD.sourcesHTML(m.sources)}</div>`;
   d._t=m.content; return d;
@@ -363,33 +365,41 @@ async function ask(model,messages){
   const sources=KatMD.sourcesFrom(d.search_metadata);
   return {text:KatMD.clean(d.choices[0].message.content||"",sources), sources};
 }
+let FB=null;  // adjuntos
 async function send(override, image){
   const inp=$("input"), text=(typeof override==="string"?override:inp.value).trim();
-  if(!text||busy) return null;
+  const atts=(typeof override==="string"||!FB)?[]:FB.atts;
+  if((!text&&!atts.length)||busy) return null;
+  if(FB&&FB.busy){ ktoast("📎 Espera un segundo","Todavía estoy leyendo un adjunto"); return null; }
+  if(atts.length) FB.take();
+  const imgs=(image?[image]:[]).concat(KatFiles.allImages(atts));
   inp.value=""; autosize();
   if(!CUR.messages.length) $("list").innerHTML="";
-  const u={role:"user",content:text}; CUR.messages.push(u); $("list").appendChild(msgEl(u));
-  if(CUR.title==="Nuevo chat") CUR.title=text.slice(0,40);
+  const u={role:"user",content:text};
+  if(atts.length){ u.files=KatFiles.meta(atts); const pt=KatFiles.promptText(atts); if(pt) u.attach=pt.slice(0,30000); }
+  CUR.messages.push(u); $("list").appendChild(msgEl(u));
+  if(CUR.title==="Nuevo chat") CUR.title=(text||("📎 "+(atts[0]?atts[0].name:""))).slice(0,40);
   CFG.usage[CFG.model]=(CFG.usage[CFG.model]||0)+1; saveCfg(); renderUsage();
   CUR.updated=Date.now(); CHATS=[CUR,...CHATS.filter(c=>c!==CUR)]; saveChats(); renderList();
   busy=true; $("send").disabled=true;
-  const t=document.createElement("div"); t.className="msg ai"; t.innerHTML=KatMD.looksLikeSearch(text)&&!image?`<div class="av">🐱</div><div class="body">${KatMD.searchHTML()}</div>`:`<div class="av">🐱</div><div class="body typing" style="padding-top:10px"><span></span><span></span><span></span></div>`;
+  const t=document.createElement("div"); t.className="msg ai"; t.innerHTML=KatMD.looksLikeSearch(text)&&!imgs.length&&!atts.length?`<div class="av">🐱</div><div class="body">${KatMD.searchHTML()}</div>`:`<div class="av">🐱</div><div class="body typing" style="padding-top:10px"><span></span><span></span><span></span></div>`;
   if(t.querySelector(".srch")) KatMD.animateSearch(t);
   $("list").appendChild(t); scrollDown();
   const model=CFG.model, chat=CUR;
   try{
   const sys=IDENTITY(model)+(ME?` El usuario se llama ${ME.name}.`:"")+" "+(PERSONAS[CFG.persona]||"")+(KatVoice.active?" Estás en modo Live (conversación por voz): responde corto y natural, sin código ni listas.":"")+memPrompt();
-    const msgs=[{role:"system",content:sys},...chat.messages.map(x=>({role:x.role,content:x.content}))];
-    if(image) msgs[msgs.length-1]={role:"user",content:[{type:"text",text},{type:"image_url",image_url:{url:image}}]};
+    const full=x=>x.attach?((x.content?x.content+"\n\n":"")+x.attach):(x.content||(x.files?"(te mandé "+x.files.map(f=>f.name).join(", ")+")":""));
+    const msgs=[{role:"system",content:sys},...chat.messages.map(x=>({role:x.role,content:full(x)}))];
+    if(imgs.length) msgs[msgs.length-1]={role:"user",content:[{type:"text",text:full(u)||"¿Qué ves aquí?"},...imgs.slice(0,8).map(url=>({type:"image_url",image_url:{url}}))]};
     let r;
-    if(!image) r=await ask(model,msgs);
-    else { let last; for(const vm of VISION){ try{ r=await ask(vm,msgs); break; }catch(e){ last=e; } } if(r===undefined) throw last; }
+    if(!imgs.length) r=await ask(model,msgs);
+    else { let last; for(let vuelta=0;vuelta<2&&r===undefined;vuelta++){ if(vuelta) await new Promise(ok=>setTimeout(ok,3000)); for(const vm of VISION){ try{ r=await ask(vm,msgs); break; }catch(e){ last=e; } } } if(r===undefined) throw last; }
     r.text=applyMem(r.text); const m={role:"assistant",content:r.text}; if(r.sources.length) m.sources=r.sources; r=r.text; chat.messages.push(m); saveChats(); t.remove();
     if(chat===CUR){ $("list").appendChild(msgEl(m)); scrollDown(); }
     if(CFG.voice.auto && !KatVoice.active) KatVoice.speak(r);
     return r;
   }catch(e){
-    t.remove(); $("list").appendChild(msgEl({role:"assistant",content:`No pude responder con ${pretty(model)}: ${e.message}. Prueba con otra IA.`},true)); scrollDown();
+    t.remove(); $("list").appendChild(msgEl({role:"assistant",content:imgs.length?"Las IAs que ven fotos y vídeos están saturadas ahora mismo 😿. Prueba otra vez en un rato (los archivos de texto y PDF sí funcionan).":`No pude responder con ${pretty(model)}: ${e.message}. Prueba con otra IA.`},true)); scrollDown();
     throw e;
   }finally{ busy=false; $("send").disabled=false; }
 }
@@ -479,13 +489,14 @@ inp.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!/Android|i
 /* ---------- arranque ---------- */
 function start(){
   if(IS_PC) $("dlSide").style.display="block";
+  if(!FB) FB=KatFiles.bind({button:$("attBtn"),drop:document.body,paste:$("input"),chips:$("kfChips"),onError:m=>ktoast("📎 No se pudo adjuntar",m)});
   renderMe(); applyTheme(); renderUsage();
   CUR=CHATS[0]||null; if(!CUR) newChat(); else render();
 }
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.2.0";
+const APP_VERSION="1.3.0";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{

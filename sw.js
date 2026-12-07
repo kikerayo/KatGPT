@@ -1,7 +1,7 @@
 // KatGPT: guarda la app para que abra rápido y sin conexión (las respuestas sí necesitan internet).
 // Siempre intenta bajar lo más nuevo primero, así la app se actualiza sola.
-const CACHE = "katgpt-v4";
-const FILES = ["./", "index.html", "katgpt_voice.js", "katgpt_md.js", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "icon-180.png"];
+const CACHE = "katgpt-v5";
+const FILES = ["./", "index.html", "katgpt_voice.js", "katgpt_md.js", "katgpt_files.js", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "icon-180.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: "reload"})))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
