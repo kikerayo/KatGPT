@@ -173,6 +173,7 @@ body.grad header{background:transparent}
 #ktoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-150%);z-index:50;transition:transform .35s cubic-bezier(.2,1.4,.4,1);
   background:var(--panel);border:1px solid var(--accent);border-radius:16px;padding:10px 16px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.45),0 0 18px var(--glow);max-width:88vw}
 #ktoast.show{transform:translate(-50%,0)}#ktoast small{display:block;color:var(--dim);font-size:12.5px}
+.mLogo{display:inline-block;vertical-align:middle;background:#fff;border-radius:50%;padding:2px;margin-right:6px;box-sizing:content-box;line-height:1}
 </style>
 </head>
 <body>
@@ -236,8 +237,14 @@ const THEMES={
  deepseek:{name:"DeepSeek",bg:"#ffffff",panel:"#f3f5fb",card:"#eef1f8",accent:"#4d6bfe",accent2:"#6c8cff",text:"#1f2329",dim:"#6b7280",user:"#e6ecff",userText:"#1f2329",code:"#1e1f24",glow:"rgba(77,107,254,.2)",stars:0},
  qwen:{name:"Qwen",bg:"#0f0b1e",panel:"#18122e",card:"#251c45",accent:"#6f4cff",accent2:"#b6a6ff",text:"#ece9ff",dim:"#9b93c9",user:"#2f2460",userText:"#ece9ff",code:"#07050f",glow:"rgba(111,76,255,.35)",stars:.6},
  llama:{name:"Llama",bg:"#0a0f1a",panel:"#101828",card:"#1b2638",accent:"#0668e1",accent2:"#5ea3ff",text:"#e7ecf5",dim:"#8b9ab3",user:"#1b3358",userText:"#e7ecf5",code:"#050810",glow:"rgba(6,104,225,.3)",stars:.4},
- nemotron:{name:"Nemotron",bg:"#0d0d0d",panel:"#161616",card:"#262626",accent:"#76b900",accent2:"#a6e22e",text:"#eeeeee",dim:"#9a9a9a",user:"#2a3315",userText:"#eeeeee",code:"#050505",glow:"rgba(118,185,0,.28)",stars:0}};
-const FAMILY=m=>{m=m.toLowerCase();for(const k of["gpt","gemma","deepseek","qwen","llama","nemotron"])if(m.includes(k))return k;return"cosmic"};
+ nemotron:{name:"Nemotron",bg:"#0d0d0d",panel:"#161616",card:"#262626",accent:"#76b900",accent2:"#a6e22e",text:"#eeeeee",dim:"#9a9a9a",user:"#2a3315",userText:"#eeeeee",code:"#050505",glow:"rgba(118,185,0,.28)",stars:0},
+ claude:{name:"Claude",bg:"#262624",panel:"#1f1e1d",card:"#30302e",accent:"#d97757",accent2:"#e8a07f",text:"#f0eee6",dim:"#a3a09a",user:"#3a3936",userText:"#f0eee6",code:"#141413",glow:"rgba(217,119,87,.3)",stars:0},
+ gemini:{name:"Gemini",bg:"#131314",panel:"#1e1f20",card:"#282a2c",accent:"#4285f4",accent2:"#9b72cb",text:"#e3e3e3",dim:"#9aa0a6",user:"#2a2f3a",userText:"#e3e3e3",code:"#0b0b0c",glow:"rgba(66,133,244,.3)",stars:.3},
+ glm:{name:"GLM",bg:"#0c1220",panel:"#111a2e",card:"#1a2640",accent:"#3b6cf6",accent2:"#7aa2ff",text:"#e6ecff",dim:"#8c99b8",user:"#1e2f55",userText:"#e6ecff",code:"#060a14",glow:"rgba(59,108,246,.3)",stars:.3}};
+const FAMILY=m=>{m=m.toLowerCase();for(const k of["claude","gemini","glm","gpt","gemma","deepseek","qwen","llama","nemotron"])if(m.includes(k))return k;return"cosmic"};
+const LOGO_URL="https://unpkg.com/@lobehub/icons-static-svg@1/icons/";
+const LOGOS={gpt:"openai",gemma:"gemma-color",deepseek:"deepseek-color",qwen:"qwen-color",llama:"meta-color",nemotron:"nvidia-color",claude:"claude-color",gemini:"gemini-color",glm:"zhipu-color"};
+const logoImg=(m,sz)=>{const f=FAMILY(m),n=LOGOS[f];return n?`<img class="mLogo" src="${LOGO_URL+n}.svg" width="${sz}" height="${sz}" alt="" onerror="this.replaceWith(document.createTextNode('🐱'))">`:`<span class="mLogo" style="font-size:${sz-4}px">🐱</span>`};
 const pretty=m=>m.split(/[-_]/).map(p=>p[0].toUpperCase()+p.slice(1)).join(" ");
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -313,7 +320,7 @@ function applyTheme(){
   for(const k of["bg","panel","card","accent","accent2","text","dim","user","userText","code","glow"]) r.setProperty("--"+k,t[k]);
   r.setProperty("--starOp",D.stars?t.stars:0); r.setProperty("--fs",D.fs+"px"); r.setProperty("--rad",D.rad+"px");
   document.body.classList.toggle("grad",!!D.grad); document.querySelector('meta[name=theme-color]').content=t.bg;
-  $("modelName").textContent=pretty(CFG.model);
+  $("modelName").innerHTML=logoImg(CFG.model,18)+esc(pretty(CFG.model));
 }
 
 /* ---------- markdown ---------- */
@@ -409,7 +416,7 @@ function openSheet(id){ renderSheet(); $(id).classList.add("show"); $("sheetScri
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("show")); $("sheetScrim").classList.remove("show"); }
 function renderSheet(){
   const g={}; MODELS.forEach(m=>(g[THEMES[FAMILY(m)].name]||=[]).push(m));
-  $("mList").innerHTML=Object.entries(g).map(([n,ms])=>`<h3>${n}</h3>`+ms.map(m=>`<button class="opt ${m===CFG.model?"on":""}" onclick="setModel('${m}')">${pretty(m)}</button>`).join("")).join("");
+  $("mList").innerHTML=Object.entries(g).map(([n,ms])=>`<h3>${n}</h3>`+ms.map(m=>`<button class="opt ${m===CFG.model?"on":""}" onclick="setModel('${m}')">${logoImg(m,20)}${pretty(m)}</button>`).join("")).join("");
   $("pList").innerHTML=Object.keys(PERSONAS).map(p=>`<button class="opt ${p===CFG.persona?"on":""}" onclick="setPersona('${p}')">${p}</button>`).join("");
 }
 function setModel(m){ CFG.model=m; saveCfg(); applyTheme(); closeSheets(); }
@@ -496,7 +503,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.3.1";
+const APP_VERSION="1.3.2";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -590,6 +597,31 @@ function renderDis(){
 }
 function setD(k,v){ CFG.design[k]=v; saveCfg(); applyTheme(); renderDis(); }
 function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRESETS.custom); saveCfg(); applyTheme(); }
+</script>
+<!-- Novedades (changelog) -->
+<style>
+#katNews{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:9999;padding:16px}
+#katNews.on{display:flex}
+#katNews .kn{background:#17171f;color:#eee;border:1px solid #33334a;border-radius:18px;max-width:460px;width:100%;max-height:80vh;overflow:auto;padding:20px 22px;font-family:inherit;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#katNews h2{margin:0 0 4px;font-size:20px}#katNews .kd{opacity:.6;font-size:12px;margin-bottom:12px}
+#katNews h3{margin:14px 0 6px;font-size:14px;color:#a78bfa}#katNews ul{margin:0;padding-left:18px;font-size:14px;line-height:1.5}
+#katNews button{margin-top:16px;width:100%;padding:10px;border:0;border-radius:12px;background:#7c3aed;color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+</style>
+<div id="katNews" onclick="if(event.target===this)KatNews.close()"><div class="kn"><h2>🐱 Novedades de KatGPT</h2><div class="kd">Lo que ha cambiado en cada versión</div><div id="katNewsList"></div><button onclick="KatNews.close()">¡Genial!</button></div></div>
+<script>
+window.KatNews=(()=>{
+  const LOG=[
+    {v:"1.3.2",d:"8 dic 2026",c:["5 modelos nuevos: Claude Sonnet 3.5, Gemini 2.5 Pro, Gemini 3.6 Flash, GLM y Olala mini.","Logos de cada modelo en el selector y temas nuevos para Claude, Gemini y GLM.","Ventana de novedades (esta 😺)."]},
+    {v:"1.3.0",c:["Adjunta fotos, vídeos, PDF y archivos (📎, arrastrar o pegar).","KatGPT puede ver vídeos."]},
+    {v:"1.2.0",c:["Memoria entre chats guardada en tu dispositivo (🧠).","La app del móvil se actualiza sola."]},
+    {v:"1.1.0",c:["KatGPT Coder personalizable y CoBro (controla tu PC con tu permiso).","Permisos con avisos en vez de ventanas molestas."]},
+    {v:"1.0.0",c:["Primera versión: chat, modo Live con voz, agente y cuenta local."]}];
+  const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  function show(){document.getElementById("katNewsList").innerHTML=LOG.map(x=>`<h3>v${x.v}${x.d?" · "+x.d:""}</h3><ul>${x.c.map(i=>"<li>"+esc(i)+"</li>").join("")}</ul>`).join("");document.getElementById("katNews").classList.add("on")}
+  function close(){document.getElementById("katNews").classList.remove("on");try{localStorage.setItem("kat_news_seen",LOG[0].v)}catch(_){}}
+  setTimeout(()=>{try{const s=localStorage.getItem("kat_news_seen");if(s!==LOG[0].v)show()}catch(_){}},1200);
+  return {show,close,LOG};
+})();
 </script>
 </body>
 </html>
