@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
+<script src="katgpt_logos.js"></script>
+<script src="katgpt_fx.js"></script>
 <script src="katgpt_md.js"></script>
 <script src="katgpt_files.js"></script>
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -243,8 +245,9 @@ const THEMES={
  glm:{name:"GLM",bg:"#0c1220",panel:"#111a2e",card:"#1a2640",accent:"#3b6cf6",accent2:"#7aa2ff",text:"#e6ecff",dim:"#8c99b8",user:"#1e2f55",userText:"#e6ecff",code:"#060a14",glow:"rgba(59,108,246,.3)",stars:.3}};
 const FAMILY=m=>{m=m.toLowerCase();for(const k of["claude","gemini","glm","gpt","gemma","deepseek","qwen","llama","nemotron"])if(m.includes(k))return k;return"cosmic"};
 const LOGO_URL="https://unpkg.com/@lobehub/icons-static-svg@1/icons/";
+const logoSrc=n=>(window.KAT_LOGOS&&KAT_LOGOS[n])||LOGO_URL+n+".svg";
 const LOGOS={gpt:"openai",gemma:"gemma-color",deepseek:"deepseek-color",qwen:"qwen-color",llama:"meta-color",nemotron:"nvidia-color",claude:"claude-color",gemini:"gemini-color",glm:"zhipu-color"};
-const logoImg=(m,sz)=>{const f=FAMILY(m),n=LOGOS[f];return n?`<img class="mLogo" src="${LOGO_URL+n}.svg" width="${sz}" height="${sz}" alt="" onerror="this.replaceWith(document.createTextNode('🐱'))">`:`<span class="mLogo" style="font-size:${sz-4}px">🐱</span>`};
+const logoImg=(m,sz)=>{const f=FAMILY(m),n=LOGOS[f];return n?`<img class="mLogo" src="${logoSrc(n)}" width="${sz}" height="${sz}" alt="" onerror="this.replaceWith(document.createTextNode('🐱'))">`:`<span class="mLogo" style="font-size:${sz-4}px">🐱</span>`};
 const pretty=m=>m.split(/[-_]/).map(p=>p[0].toUpperCase()+p.slice(1)).join(" ");
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -391,7 +394,7 @@ async function send(override, image){
   busy=true; $("send").disabled=true;
   const t=document.createElement("div"); t.className="msg ai"; t.innerHTML=KatMD.looksLikeSearch(text)&&!imgs.length&&!atts.length?`<div class="av">🐱</div><div class="body">${KatMD.searchHTML()}</div>`:`<div class="av">🐱</div><div class="body typing" style="padding-top:10px"><span></span><span></span><span></span></div>`;
   if(t.querySelector(".srch")) KatMD.animateSearch(t);
-  $("list").appendChild(t); scrollDown();
+  $("list").appendChild(t); scrollDown(); try{KatFX.gather(t)}catch(_){}
   const model=CFG.model, chat=CUR;
   try{
   const sys=IDENTITY(model)+(ME?` El usuario se llama ${ME.name}.`:"")+" "+(PERSONAS[CFG.persona]||"")+(KatVoice.active?" Estás en modo Live (conversación por voz): responde corto y natural, sin código ni listas.":"")+memPrompt();
@@ -402,7 +405,7 @@ async function send(override, image){
     if(!imgs.length) r=await ask(model,msgs);
     else { let last; for(let vuelta=0;vuelta<2&&r===undefined;vuelta++){ if(vuelta) await new Promise(ok=>setTimeout(ok,3000)); for(const vm of VISION){ try{ r=await ask(vm,msgs); break; }catch(e){ last=e; } } } if(r===undefined) throw last; }
     r.text=applyMem(r.text); const m={role:"assistant",content:r.text}; if(r.sources.length) m.sources=r.sources; r=r.text; chat.messages.push(m); saveChats(); t.remove();
-    if(chat===CUR){ $("list").appendChild(msgEl(m)); scrollDown(); }
+    if(chat===CUR){ const el=msgEl(m); $("list").appendChild(el); try{KatFX.starIn(el.querySelector(".body")||el)}catch(_){} scrollDown(); }
     if(CFG.voice.auto && !KatVoice.active) KatVoice.speak(r);
     return r;
   }catch(e){
@@ -450,7 +453,7 @@ function drawInf(){
 
 /* ---------- cuenta local ---------- */
 const AI_AVAS=["openai","claude-color","gemini-color","gemma-color","deepseek-color","qwen-color","meta-color","nvidia-color","zhipu-color","mistral-color","grok","copilot-color"];
-const avaHTML=a=>String(a||"").startsWith("ai:")?`<img src="${LOGO_URL+String(a).slice(3)}.svg" alt="" style="width:62%;height:62%;background:#fff;border-radius:50%;padding:8%;box-sizing:border-box;vertical-align:middle">`:esc(String(a||""));
+const avaHTML=a=>String(a||"").startsWith("ai:")?`<img src="${logoSrc(String(a).slice(3))}" alt="" style="width:62%;height:62%;background:#fff;border-radius:50%;padding:8%;box-sizing:border-box;vertical-align:middle">`:esc(String(a||""));
 const AVAS=["🐱","🚀","🪐","🌙","⭐","☄️","👽","🛸","🐧","🦊","🐉","🎮","🤖","👾","🔥","🌌"];
 const COLS=["#8b5cf6","#22d3ee","#f472b6","#f59e0b","#10b981","#ef4444","#3b82f6","#a3e635"];
 let ME=DB.get("me",null), NEW={avatar:"🐱",color:"#8b5cf6"};
@@ -462,7 +465,7 @@ function showCreate(){
   $("authCard").innerHTML=`<div class="bigAva" id="cAva" style="background:${NEW.color}">${avaHTML(NEW.avatar)}</div><h2>Crea tu cuenta local</h2>
   <p class="sub">Se guarda solo en este móvil. Nada sale a internet.</p>
   <label>¿Cómo te llamas?</label><input id="cName" maxlength="30" placeholder="Tu nombre o apodo">
-  <label>Avatar</label><div class="emojis">${AVAS.map(a=>`<button class="${a===NEW.avatar?"on":""}" onclick="pk(this,'avatar','${a}')">${a}</button>`).join("")}</div><label>Iconos de IA</label><div class="emojis">${AI_AVAS.map(n=>`<button class="${"ai:"+n===NEW.avatar?"on":""}" onclick="pk(this,'avatar','ai:${n}')"><img src="${LOGO_URL+n}.svg" alt="" style="width:22px;height:22px;background:#fff;border-radius:50%;padding:2px"></button>`).join("")}</div>
+  <label>Avatar</label><div class="emojis">${AVAS.map(a=>`<button class="${a===NEW.avatar?"on":""}" onclick="pk(this,'avatar','${a}')">${a}</button>`).join("")}</div><label>Iconos de IA</label><div class="emojis">${AI_AVAS.map(n=>`<button class="${"ai:"+n===NEW.avatar?"on":""}" onclick="pk(this,'avatar','ai:${n}')"><img src="${logoSrc(n)}" alt="" style="width:22px;height:22px;background:#fff;border-radius:50%;padding:2px"></button>`).join("")}</div>
   <label>Color</label><div class="colors">${COLS.map(c=>`<button style="background:${c}" class="${c===NEW.color?"on":""}" onclick="pk(this,'color','${c}')"></button>`).join("")}</div>
   <label>PIN (opcional)</label><input id="cPin" type="password" inputmode="numeric" maxlength="12" placeholder="Déjalo vacío si no quieres">
   <button class="go" onclick="createAcc()">Crear cuenta y entrar 🐱</button><div class="msgE" id="aErr"></div>`;
@@ -487,7 +490,7 @@ function editMe(){
   $("auth").classList.add("show");
   $("authCard").innerHTML=`<div class="bigAva" id="cAva" style="background:${NEW.color}">${avaHTML(NEW.avatar)}</div><h2>Tu perfil</h2>
   <label>Nombre</label><input id="cName" maxlength="30" value="${esc(ME.name)}">
-  <label>Avatar</label><div class="emojis">${AVAS.map(a=>`<button class="${a===NEW.avatar?"on":""}" onclick="pk(this,'avatar','${a}')">${a}</button>`).join("")}</div><label>Iconos de IA</label><div class="emojis">${AI_AVAS.map(n=>`<button class="${"ai:"+n===NEW.avatar?"on":""}" onclick="pk(this,'avatar','ai:${n}')"><img src="${LOGO_URL+n}.svg" alt="" style="width:22px;height:22px;background:#fff;border-radius:50%;padding:2px"></button>`).join("")}</div>
+  <label>Avatar</label><div class="emojis">${AVAS.map(a=>`<button class="${a===NEW.avatar?"on":""}" onclick="pk(this,'avatar','${a}')">${a}</button>`).join("")}</div><label>Iconos de IA</label><div class="emojis">${AI_AVAS.map(n=>`<button class="${"ai:"+n===NEW.avatar?"on":""}" onclick="pk(this,'avatar','ai:${n}')"><img src="${logoSrc(n)}" alt="" style="width:22px;height:22px;background:#fff;border-radius:50%;padding:2px"></button>`).join("")}</div>
   <label>Color</label><div class="colors">${COLS.map(c=>`<button style="background:${c}" class="${c===NEW.color?"on":""}" onclick="pk(this,'color','${c}')"></button>`).join("")}</div>
   <button class="go" onclick="saveMe()">Guardar ✨</button><button class="go" style="background:var(--card);margin-top:8px" onclick="$('auth').classList.remove('show')">Cancelar</button><div class="msgE" id="aErr"></div>`;
 }
@@ -518,7 +521,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.3.4";
+const APP_VERSION="1.3.5";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -626,6 +629,7 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
+    {v:"1.3.5",d:"8 dic 2026",c:["Las letras de cada respuesta llegan volando desde las estrellas del fondo ✨","Los logos de las IAs salen también sin internet."]},
     {v:"1.3.4",d:"8 dic 2026",c:["Cambia tu foto de perfil, nombre y color en el móvil (toca tu perfil)."]},
     {v:"1.3.3",d:"8 dic 2026",c:["Nueva categoría de avatares: Iconos de IA.","5 modelos nuevos: Claude Sonnet 3.5, Gemini 2.5 Pro, Gemini 3.6 Flash, GLM y Olala mini.","Logos de cada modelo en el selector y temas nuevos para Claude, Gemini y GLM.","Ventana de novedades (esta 😺)."]},
     {v:"1.3.0",c:["Adjunta fotos, vídeos, PDF y archivos (📎, arrastrar o pegar).","KatGPT puede ver vídeos."]},
