@@ -482,7 +482,20 @@ function showLogin(){
   $("lPin").focus(); $("lPin").onkeydown=e=>{if(e.key==="Enter")doLogin()};
 }
 async function doLogin(){ if(await hash($("lPin").value,ME.salt)===ME.pin){$("auth").classList.remove("show");start()} else {$("aErr").textContent="PIN incorrecto";$("lPin").value=""} }
-function renderMe(){ $("me").innerHTML=`<div class="ava" style="background:${ME.color}">${avaHTML(ME.avatar)}</div><div class="nm">${esc(ME.name)}<small>Cuenta local</small></div>${ME.pin?`<button onclick="location.reload()">🔒</button>`:""}`; }
+function editMe(){
+  NEW={avatar:ME.avatar,color:ME.color};
+  $("auth").classList.add("show");
+  $("authCard").innerHTML=`<div class="bigAva" id="cAva" style="background:${NEW.color}">${avaHTML(NEW.avatar)}</div><h2>Tu perfil</h2>
+  <label>Nombre</label><input id="cName" maxlength="30" value="${esc(ME.name)}">
+  <label>Avatar</label><div class="emojis">${AVAS.map(a=>`<button class="${a===NEW.avatar?"on":""}" onclick="pk(this,'avatar','${a}')">${a}</button>`).join("")}</div><label>Iconos de IA</label><div class="emojis">${AI_AVAS.map(n=>`<button class="${"ai:"+n===NEW.avatar?"on":""}" onclick="pk(this,'avatar','ai:${n}')"><img src="${LOGO_URL+n}.svg" alt="" style="width:22px;height:22px;background:#fff;border-radius:50%;padding:2px"></button>`).join("")}</div>
+  <label>Color</label><div class="colors">${COLS.map(c=>`<button style="background:${c}" class="${c===NEW.color?"on":""}" onclick="pk(this,'color','${c}')"></button>`).join("")}</div>
+  <button class="go" onclick="saveMe()">Guardar ✨</button><button class="go" style="background:var(--card);margin-top:8px" onclick="$('auth').classList.remove('show')">Cancelar</button><div class="msgE" id="aErr"></div>`;
+}
+function saveMe(){
+  const name=$("cName").value.trim().slice(0,30); if(!name) return $("aErr").textContent="Escribe un nombre";
+  Object.assign(ME,{name,avatar:NEW.avatar,color:NEW.color}); DB.set("me",ME); $("auth").classList.remove("show"); renderMe(); ktoast("✨ Perfil guardado","");
+}
+function renderMe(){ $("me").innerHTML=`<div class="ava" style="background:${ME.color};cursor:pointer" onclick="editMe()" title="Cambiar foto">${avaHTML(ME.avatar)}</div><div class="nm" style="cursor:pointer" onclick="editMe()">${esc(ME.name)}<small>Toca para editar tu perfil</small></div>${ME.pin?`<button onclick="location.reload()">🔒</button>`:""}`; }
 
 /* ---------- estrellas ---------- */
 const st=$("stars"),sx=st.getContext("2d");let SS=[];
@@ -505,7 +518,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.3.3";
+const APP_VERSION="1.3.4";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -613,6 +626,7 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
+    {v:"1.3.4",d:"8 dic 2026",c:["Cambia tu foto de perfil, nombre y color en el móvil (toca tu perfil)."]},
     {v:"1.3.3",d:"8 dic 2026",c:["Nueva categoría de avatares: Iconos de IA.","5 modelos nuevos: Claude Sonnet 3.5, Gemini 2.5 Pro, Gemini 3.6 Flash, GLM y Olala mini.","Logos de cada modelo en el selector y temas nuevos para Claude, Gemini y GLM.","Ventana de novedades (esta 😺)."]},
     {v:"1.3.0",c:["Adjunta fotos, vídeos, PDF y archivos (📎, arrastrar o pegar).","KatGPT puede ver vídeos."]},
     {v:"1.2.0",c:["Memoria entre chats guardada en tu dispositivo (🧠).","La app del móvil se actualiza sola."]},
