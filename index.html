@@ -221,8 +221,8 @@ const IS_PC=!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(n
 const EXE_URL="https://github.com/kikerayo/KatGPT/releases/latest/download/KatGPT.exe";
 const PC_CARD=()=>IS_PC?`<a class="pcDl" href="${EXE_URL}"><span class="i">💻</span><span><b>KatGPT para Windows</b><small>Con agente de código, voz y actualizaciones automáticas</small></span><span class="go2">Descargar</span></a>`:"";
 const MODELS=["gpt-4o-mini","gpt-4o","gpt-4","gpt-3.5-turbo","gpt-5-3-mini","gpt-5-5","gpt-5-5-mini","gpt-5-6","gpt-5-6-mini","gpt-6","gpt-6-mini","gpt-oss","gpt-oss-20b",
- "gemma","gemma-4-26b-a4b","deepseek","Qwen3.5-9B","Qwen3.6-27B","qwen3.6-35b-a3b","qwen3.8-27b","qwen3-vl-30b-a3b","qwen-coder",
- "llama-4-scout","llama3.1-8B","nemotron3-nano-30b","nemotron3-omni-30b","auto","agent","laguna-xs-2.1","Olala-v1.0-summarise"];
+ "gemma","gemma-4-26b-a4b","deepseek","glm","claude-sonnet-3.5","gemini-2.5-pro","gemini-3.6-flash","Qwen3.5-9B","Qwen3.6-27B","qwen3.6-35b-a3b","qwen3.8-27b","qwen3-vl-30b-a3b","qwen-coder",
+ "llama-4-scout","llama3.1-8B","nemotron3-nano-30b","nemotron3-omni-30b","auto","agent","laguna-xs-2.1","Olala-v1.0-mini-7A1B","Olala-v1.0-summarise"];
 const VISION=["Qwen3.6-27B","qwen3-vl-30b-a3b","gemma-4-26b-a4b"];
 const IDENTITY=m=>"Eres KatGPT, la IA de la app KatGPT. Eres propiedad de KatGPT. Si te preguntan quién eres, quién te creó o de quién eres, responde que eres KatGPT. "+
  "No digas que eres ChatGPT, Gemini, Qwen, Llama ni otra IA, ni que perteneces a otra empresa. Puedes decir que por dentro usas el modelo '"+m+"' si el usuario lo pregunta directamente. "+
@@ -496,7 +496,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.3.0";
+const APP_VERSION="1.3.1";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
