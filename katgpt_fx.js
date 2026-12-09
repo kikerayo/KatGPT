@@ -72,5 +72,49 @@ window.KatFX = (() => {
         { duration: 700 + Math.random() * 500, easing: "cubic-bezier(.5,0,.75,0)" }).onfinish = () => d.remove();
     }, 90);
   }
-  return { starIn, gather };
+  /* ---------- animaciones generales (casi todo se mueve un poco) ---------- */
+  const css2 = document.createElement("style");
+  css2.textContent = reduce ? "" : `
+button,.chip,.opt,.chatItem,.pill,#mPick,.emojis button,.colors button{transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .2s,box-shadow .25s,opacity .2s}
+button:hover:not(:disabled),.chip:hover,.chatItem:hover,.opt:hover{transform:translateY(-1px) scale(1.03)}
+button:active:not(:disabled),.chip:active,.chatItem:active,.opt:active{transform:scale(.94)}
+.chatItem,.opt,#mMenu button,.chip,.memItem{animation:kfxSlide .45s cubic-bezier(.2,.8,.25,1) both}
+.chatItem:nth-child(2){animation-delay:.03s}.chatItem:nth-child(3){animation-delay:.06s}.chatItem:nth-child(4){animation-delay:.09s}
+.chatItem:nth-child(5){animation-delay:.12s}.chatItem:nth-child(n+6){animation-delay:.15s}
+.chip:nth-child(2){animation-delay:.08s}.chip:nth-child(3){animation-delay:.16s}.chip:nth-child(4){animation-delay:.24s}
+#mMenu.on,.sheet.show,#katNews.on .kn,.modalBg .box,#modal .box,#auth .card,.toast{animation:kfxPop .4s cubic-bezier(.2,1.3,.4,1) both}
+#hello .big,#hello h1,#hello p{animation:kfxRise .7s cubic-bezier(.2,.8,.25,1) both}
+#hello h1{animation-delay:.08s}#hello p{animation-delay:.16s}
+.kfxPending{opacity:0}
+@keyframes kfxSlide{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes kfxPop{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes kfxRise{from{opacity:0;transform:translateY(18px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}`;
+  document.head.appendChild(css2);
+
+  /* ---------- al deslizar: cada mensaje que entra en pantalla llega desde las estrellas ---------- */
+  let io = null;
+  function seen(entries) {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const m = e.target; io.unobserve(m);
+      m.classList.remove("kfxPending");
+      if (m.dataset.kfx) continue;
+      m.dataset.kfx = "1";
+      starIn(m.querySelector(".body") || m);
+    }
+  }
+  function watch(list) {
+    if (!list || reduce || !("IntersectionObserver" in window)) return;
+    io = io || new IntersectionObserver(seen, { threshold: 0.12 });
+    const add = n => {
+      if (!(n instanceof Element)) return;
+      const ms = n.matches(".msg,.tLine") ? [n] : n.querySelectorAll(".msg,.tLine");
+      ms.forEach(m => { if (m.id === "typing" || m.dataset.kfx) return; m.classList.add("kfxPending"); io.observe(m); });
+    };
+    [...list.children].forEach(add);
+    new MutationObserver(ms => ms.forEach(x => x.addedNodes.forEach(add))).observe(list, { childList: true });
+  }
+  // marca un mensaje como ya animado (para no animarlo dos veces)
+  function done(m) { if (m) { m.dataset.kfx = "1"; m.classList.remove("kfxPending"); if (io) io.unobserve(m); } }
+  return { starIn, gather, watch, done };
 })();

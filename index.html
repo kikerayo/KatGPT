@@ -10,6 +10,7 @@
 <link rel="icon" href="icon.svg">
 <script src="katgpt_logos.js"></script>
 <script src="katgpt_fx.js"></script>
+<script src="katgpt_plus.js"></script>
 <script src="katgpt_md.js"></script>
 <script src="katgpt_files.js"></script>
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -70,6 +71,7 @@ footer{padding:8px 10px calc(var(--sb) + 10px);z-index:2}
 textarea{flex:1;resize:none;background:transparent;border:0;outline:0;color:var(--text);font:inherit;max-height:140px;line-height:1.45;padding:8px 0;font-size:16px}
 textarea::placeholder{color:var(--dim)}
 .cbtn{width:40px;height:40px;border-radius:50%;flex:none;font-size:18px;display:grid;place-items:center}
+@media(max-width:440px){.composer{gap:2px}.cbtn{width:34px;height:36px;font-size:16px}#voiceBtn{display:none}}
 #send{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
 #send:disabled{opacity:.35}
 #voiceBtn{background:var(--bg)}
@@ -354,7 +356,7 @@ function msgEl(m,err){
   const d=document.createElement("div");
   if(m.role==="user"){d.className="msg user";d.innerHTML=`<div class="body" style="${m.content?"":"padding:6px"}">${KatFiles.bubbleHTML(m.files)}${m.content?esc(m.content):""}</div>`;return d}
   d.className="msg ai"+(err?" err":"");
-  d.innerHTML=`<div class="av">🐱</div><div class="body"><div class="who">KatGPT ${err?"":`<button onclick="KatVoice.speak(this.closest('.msg')._t)">🔊</button>`}</div>${err?esc(m.content):md(m.content)+KatMD.sourcesHTML(m.sources)}</div>`;
+  d.innerHTML=`<div class="av">🐱</div><div class="body"><div class="who">KatGPT ${err?"":`<button onclick="KatVoice.speak(this.closest('.msg')._t)">🔊</button>`}</div>${err?esc(m.content):md(m.content)+KatPlus.extraHTML(m)+KatMD.sourcesHTML(m.sources)}</div>`;
   d._t=m.content; return d;
 }
 function render(){
@@ -380,6 +382,7 @@ async function send(override, image){
   const inp=$("input"), text=(typeof override==="string"?override:inp.value).trim();
   const atts=(typeof override==="string"||!FB)?[]:FB.atts;
   if((!text&&!atts.length)||busy) return null;
+  if(KatPlus.mode && typeof override!=="string" && !image && text) return KatPlus.run(text);
   if(FB&&FB.busy){ ktoast("📎 Espera un segundo","Todavía estoy leyendo un adjunto"); return null; }
   if(atts.length) FB.take();
   const imgs=(image?[image]:[]).concat(KatFiles.allImages(atts));
@@ -405,7 +408,7 @@ async function send(override, image){
     if(!imgs.length) r=await ask(model,msgs);
     else { let last; for(let vuelta=0;vuelta<2&&r===undefined;vuelta++){ if(vuelta) await new Promise(ok=>setTimeout(ok,3000)); for(const vm of VISION){ try{ r=await ask(vm,msgs); break; }catch(e){ last=e; } } } if(r===undefined) throw last; }
     r.text=applyMem(r.text); const m={role:"assistant",content:r.text}; if(r.sources.length) m.sources=r.sources; r=r.text; chat.messages.push(m); saveChats(); t.remove();
-    if(chat===CUR){ const el=msgEl(m); $("list").appendChild(el); try{KatFX.starIn(el.querySelector(".body")||el)}catch(_){} scrollDown(); }
+    if(chat===CUR){ $("list").appendChild(msgEl(m)); scrollDown(); }
     if(CFG.voice.auto && !KatVoice.active) KatVoice.speak(r);
     return r;
   }catch(e){
@@ -514,6 +517,8 @@ inp.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!/Android|i
 /* ---------- arranque ---------- */
 function start(){
   if(IS_PC) $("dlSide").style.display="block";
+  try{ KatFX.watch($("list")); }catch(_){}
+  KatPlus.mount();
   if(!FB) FB=KatFiles.bind({button:$("attBtn"),drop:document.body,paste:$("input"),chips:$("kfChips"),onError:m=>ktoast("📎 No se pudo adjuntar",m)});
   renderMe(); applyTheme(); renderUsage();
   CUR=CHATS[0]||null; if(!CUR) newChat(); else render();
@@ -521,7 +526,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.3.5";
+const APP_VERSION="1.3.6";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -629,6 +634,7 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
+    {v:"1.3.6",d:"9 dic 2026",c:["Nuevo botón ＋ estilo Plus: 🎨 Crear imágenes, 🔎 Investigación profunda con fuentes y 📄 Canvas para editar documentos juntos.","Casi todo tiene animación y los mensajes aparecen volando al deslizar.","El modo Live ahora está también en el menú ＋."]},
     {v:"1.3.5",d:"8 dic 2026",c:["Las letras de cada respuesta llegan volando desde las estrellas del fondo ✨","Los logos de las IAs salen también sin internet."]},
     {v:"1.3.4",d:"8 dic 2026",c:["Cambia tu foto de perfil, nombre y color en el móvil (toca tu perfil)."]},
     {v:"1.3.3",d:"8 dic 2026",c:["Nueva categoría de avatares: Iconos de IA.","5 modelos nuevos: Claude Sonnet 3.5, Gemini 2.5 Pro, Gemini 3.6 Flash, GLM y Olala mini.","Logos de cada modelo en el selector y temas nuevos para Claude, Gemini y GLM.","Ventana de novedades (esta 😺)."]},
