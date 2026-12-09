@@ -228,7 +228,7 @@ const PC_CARD=()=>IS_PC?`<a class="pcDl" href="${EXE_URL}"><span class="i">💻<
 const MODELS=["KatMEGA","Opus 5.5","Fable","gpt-4o-mini","gpt-4o","gpt-4","gpt-3.5-turbo","gpt-5-3-mini","gpt-5-5","gpt-5-5-mini","gpt-5-6","gpt-5-6-mini","gpt-6","gpt-6-mini","gpt-oss","gpt-oss-20b",
  "gemma","gemma-4-26b-a4b","deepseek","glm","claude-sonnet-3.5","gemini-2.5-pro","gemini-3.6-flash","Qwen3.5-9B","Qwen3.6-27B","qwen3.6-35b-a3b","qwen3.8-27b","qwen3-vl-30b-a3b","qwen-coder",
  "llama-4-scout","llama3.1-8B","nemotron3-nano-30b","nemotron3-omni-30b","auto","agent","laguna-xs-2.1","Olala-v1.0-mini-7A1B","Olala-v1.0-summarise"];
-const VISION=["Qwen3.6-27B","qwen3-vl-30b-a3b","gemma-4-26b-a4b"];
+const VISION=["gemini-3.6-flash","gemini-2.5-pro","llama-4-scout","Qwen3.6-27B","qwen3-vl-30b-a3b","gemma-4-26b-a4b"];
 const IDENTITY=m=>"Eres KatGPT, la IA de la app KatGPT. Eres propiedad de KatGPT. Si te preguntan quién eres, quién te creó o de quién eres, responde que eres KatGPT. "+
  "No digas que eres ChatGPT, Gemini, Qwen, Llama ni otra IA, ni que perteneces a otra empresa. Puedes decir que por dentro usas el modelo '"+m+"' si el usuario lo pregunta directamente. "+
  "KatGPT es gratis y no necesita cuenta en internet: nunca digas que hay que iniciar sesión, registrarse o pagar. Responde en el idioma del usuario. Usa Markdown cuando ayude.";
@@ -548,7 +548,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.4.0";
+const APP_VERSION="1.4.1";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -656,6 +656,7 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
+    {v:"1.4.1",d:"10 dic 2026",c:["Arreglado: al subir fotos salía error al instante porque las IAs de imágenes estaban saturadas. Ahora usa Gemini primero y tiene más IAs de reserva."]},
     {v:"1.4.0",d:"9 dic 2026",c:["🔊 Sonidos en cada toque, envío y mensaje: 5 sonidos (Burbuja, Cristal, Click suave, Retro 8-bit, Gatito), uno Custom que diseñas tú y botón para subir tu propio sonido. Está en el menú ✨."]},
     {v:"1.3.9",d:"9 dic 2026",c:["Nuevo menú ✨ Animaciones: elige cómo llega el texto (Estrellas, Squish, Agujero negro, Barrer, Explosión, Temblar, Rainbow o Custom hecha por ti)."]},
     {v:"1.3.7",d:"9 dic 2026",c:["3 modelos nuevos: ⚡ KatMEGA (varias IAs se reparten el trabajo; el tiempo de respuesta puede variar) y 🧪 Opus 5.5 y Fable (experimentales: son Claude Sonnet 3.5 con un prompt potenciado)."]},
