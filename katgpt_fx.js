@@ -18,9 +18,97 @@ window.KatFX = (() => {
   const SKIP = new Set(["PRE", "CODE", "SCRIPT", "STYLE", "SVG", "IMG", "TEXTAREA", "INPUT", "BUTTON"]);
   const MAX = 350;
 
-  function starIn(el) {
-    if (!el || reduce) return;
+  /* ---------- estilos de animación de texto (menú ✨ Animaciones) ---------- */
+  const STYLES = {
+    estrellas: { n: "Estrellas", i: "✨", d: "Las letras llegan volando desde las estrellas" },
+    squish:    { n: "Squish", i: "🫠", d: "Se aplastan y rebotan como gelatina" },
+    agujero:   { n: "Agujero negro", i: "🕳️", d: "Un agujero negro escupe las letras" },
+    barrer:    { n: "Barrer", i: "🧹", d: "Una escoba barre las palabras a su sitio" },
+    explosion: { n: "Explosión", i: "💥", d: "Estallan desde el centro con chispas" },
+    temblar:   { n: "Temblar", i: "🫨", d: "Aparecen temblando como un terremoto" },
+    rainbow:   { n: "Rainbow", i: "🌈", d: "Entran cambiando por todos los colores" },
+    custom:    { n: "Custom", i: "🎛️", d: "Diséñala tú: dirección, giro, tamaño…" },
+    ninguna:   { n: "Ninguna", i: "⏸️", d: "Sin animación de texto" },
+  };
+  const DEF_CUSTOM = { from: "abajo", dist: 60, rot: 0, scale: 0.5, blur: 4, dur: 0.6, glow: "#8b5cf6", bounce: true };
+  let PREF = { style: "estrellas", custom: { ...DEF_CUSTOM } };
+  try { const o = JSON.parse(localStorage.getItem("kat_anim") || "{}"); PREF = { style: o.style || "estrellas", custom: { ...DEF_CUSTOM, ...(o.custom || {}) } }; } catch (_) {}
+  const savePref = () => localStorage.setItem("kat_anim", JSON.stringify(PREF));
+
+  const css3 = document.createElement("style");
+  css3.textContent = `
+.kfxW.squish{transform-origin:50% 100%;animation-name:kfxSquish;animation-timing-function:ease-out}
+@keyframes kfxSquish{0%{opacity:0;transform:translateY(-18px) scale(1.6,.15)}40%{opacity:1;transform:scale(.7,1.45)}
+  65%{transform:scale(1.2,.8)}82%{transform:scale(.93,1.08)}100%{opacity:1;transform:none}}
+.kfxW.agujero{animation-name:kfxHole;animation-timing-function:cubic-bezier(.2,1.4,.4,1)}
+@keyframes kfxHole{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(0) rotate(-540deg);filter:blur(4px) brightness(.2)}
+  30%{opacity:1;filter:brightness(1.8);text-shadow:0 0 14px #a855f7}100%{opacity:1;transform:none;filter:none;text-shadow:none}}
+.kfxHole{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;z-index:50;
+  background:radial-gradient(circle,#000 38%,transparent 40%),conic-gradient(from 0deg,#a855f7,#ec4899,#f59e0b,#38bdf8,#a855f7);
+  box-shadow:0 0 30px #a855f7,0 0 60px #000 inset;animation:kfxSpin .5s linear infinite}
+@keyframes kfxSpin{to{transform:rotate(360deg)}}
+.kfxW.barrer{animation-name:kfxSweep;animation-timing-function:cubic-bezier(.2,.9,.3,1)}
+@keyframes kfxSweep{0%{opacity:0;transform:translateX(-70px) skewX(-35deg);filter:blur(3px)}60%{opacity:1;transform:translateX(6px) skewX(8deg)}100%{opacity:1;transform:none;filter:none}}
+.kfxBroom{position:fixed;font-size:30px;pointer-events:none;z-index:50;filter:drop-shadow(0 0 8px #fff8)}
+.kfxW.explosion{animation-name:kfxBoom;animation-timing-function:cubic-bezier(.15,1.2,.35,1)}
+@keyframes kfxBoom{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(2.6) rotate(var(--r));filter:blur(5px);color:#fde047;text-shadow:0 0 18px #f97316}
+  35%{opacity:1;color:#fb923c;text-shadow:0 0 12px #ef4444}100%{opacity:1;transform:none;filter:none;color:inherit;text-shadow:none}}
+.kfxFlash{position:fixed;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;pointer-events:none;z-index:50;
+  background:radial-gradient(circle,#fff,#fde047 30%,#f97316 55%,transparent 70%)}
+.kfxW.temblar{animation-name:kfxShake;animation-timing-function:linear}
+@keyframes kfxShake{0%{opacity:0;transform:translate(0,0)}10%{opacity:1;transform:translate(-5px,3px) rotate(-6deg)}20%{transform:translate(5px,-3px) rotate(5deg)}
+  30%{transform:translate(-4px,-2px) rotate(-4deg)}40%{transform:translate(4px,2px) rotate(3deg)}55%{transform:translate(-2px,1px) rotate(-2deg)}
+  70%{transform:translate(2px,-1px) rotate(1deg)}85%{transform:translate(-1px,0)}100%{opacity:1;transform:none}}
+.kfxW.rainbow{animation-name:kfxRainbow;animation-timing-function:ease-out}
+@keyframes kfxRainbow{0%{opacity:0;transform:translateY(12px) scale(.8);color:hsl(var(--h) 95% 65%)}
+  20%{opacity:1;color:hsl(calc(var(--h) + 60) 95% 65%);text-shadow:0 0 10px hsl(calc(var(--h) + 60) 95% 60%)}
+  40%{transform:none;color:hsl(calc(var(--h) + 140) 95% 65%)}60%{color:hsl(calc(var(--h) + 220) 95% 65%)}
+  80%{color:hsl(calc(var(--h) + 300) 95% 65%);text-shadow:0 0 8px hsl(calc(var(--h) + 300) 95% 60%)}100%{opacity:1;transform:none;color:inherit;text-shadow:none}}
+.kfxW.custom{animation-name:kfxCustom}
+@keyframes kfxCustom{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(var(--s)) rotate(var(--r));filter:blur(var(--b))}
+  40%{opacity:1;text-shadow:0 0 12px var(--c)}100%{opacity:1;transform:none;filter:none;text-shadow:none}}
+#kfxMenu{position:fixed;inset:0;z-index:300;background:#0008;display:none;place-items:center;backdrop-filter:blur(4px)}
+#kfxMenu.on{display:grid}
+#kfxMenu .kb{width:min(560px,94vw);max-height:90vh;overflow:auto;background:var(--panel,var(--bg,#1b1b2b));color:var(--text,#eee);
+  border:1px solid #ffffff1a;border-radius:18px;padding:16px;box-shadow:0 20px 60px #0009;animation:kfxPop .35s cubic-bezier(.2,1.3,.4,1) both}
+#kfxMenu h3{margin:0 0 4px;font-size:18px}#kfxMenu .sub{opacity:.65;font-size:13px;margin-bottom:12px}
+#kfxMenu .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#kfxMenu .st{all:unset;cursor:pointer;display:flex;gap:9px;align-items:center;padding:10px;border-radius:12px;background:var(--card,#ffffff12);border:2px solid transparent}
+#kfxMenu .st.on{border-color:var(--accent,#8b5cf6);background:color-mix(in srgb,var(--accent,#8b5cf6) 18%,transparent)}
+#kfxMenu .st .ic{font-size:22px}#kfxMenu .st b{display:block;font-size:13.5px}#kfxMenu .st small{opacity:.6;font-size:11px;line-height:1.25}
+#kfxMenu .prev{margin:12px 0;padding:14px;border-radius:12px;background:var(--card,#ffffff12);min-height:52px;font-size:15px;line-height:1.5}
+#kfxMenu .cust{display:none;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:12.5px;margin-bottom:10px}
+#kfxMenu .cust.on{display:grid}#kfxMenu .cust label{display:flex;flex-direction:column;gap:3px;opacity:.9}
+#kfxMenu .cust select,#kfxMenu .cust input{background:var(--card,#ffffff12);color:inherit;border:1px solid #ffffff22;border-radius:8px;padding:5px}
+#kfxMenu .row{display:flex;gap:8px;justify-content:flex-end}
+#kfxMenu .row button{border:0;border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:600;background:var(--card,#ffffff18);color:inherit}
+#kfxMenu .row .go{background:var(--accent,#8b5cf6);color:#fff}
+@media(max-width:480px){#kfxMenu .grid{grid-template-columns:repeat(3,1fr);gap:6px}#kfxMenu .st{flex-direction:column;gap:2px;padding:8px 4px;text-align:center}#kfxMenu .st small{display:none}#kfxMenu .st b{font-size:12px}}`;
+  document.head.appendChild(css3);
+
+  function fxAt(cls, x, y, keyframes, ms, html) {
+    const d = document.createElement("div"); d.className = cls; if (html) d.textContent = html;
+    d.style.left = x + "px"; d.style.top = y + "px"; document.body.appendChild(d);
+    const a = d.animate(keyframes, { duration: ms, easing: "ease-out", fill: "forwards" }); a.onfinish = () => d.remove();
+    return d;
+  }
+  function sparks(x, y, n) {
+    for (let k = 0; k < n; k++) {
+      const d = document.createElement("div"); d.className = "kfxSpark"; document.body.appendChild(d);
+      const ang = Math.random() * Math.PI * 2, r = 40 + Math.random() * 120;
+      d.style.background = ["#fde047", "#fb923c", "#ef4444", "#fff"][k % 4];
+      d.animate([{ transform: `translate(${x}px,${y}px) scale(1.6)`, opacity: 1 },
+                 { transform: `translate(${x + Math.cos(ang) * r}px,${y + Math.sin(ang) * r}px) scale(.3)`, opacity: 0 }],
+        { duration: 500 + Math.random() * 400, easing: "cubic-bezier(.1,.8,.3,1)" }).onfinish = () => d.remove();
+    }
+  }
+
+  function starIn(el, forced) {
+    const style = forced || PREF.style;
+    if (!el || reduce || style === "ninguna") return;
     const box = el.getBoundingClientRect();
+    const cx = box.left + box.width / 2, cy = box.top + Math.min(box.height / 2, 60);
+    const C = PREF.custom;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
       acceptNode: n => {
         for (let p = n.parentNode; p && p !== el; p = p.parentNode) if (SKIP.has(p.nodeName)) return NodeFilter.FILTER_REJECT;
@@ -30,7 +118,8 @@ window.KatFX = (() => {
     const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
     let count = 0;
     const total = Math.min(MAX, nodes.reduce((a, n) => a + n.nodeValue.split(/\s+/).filter(Boolean).length, 0)) || 1;
-    const spread = Math.min(1.4, 0.25 + total * 0.012); // segundos entre la primera y la última palabra
+    const spread = Math.min(1.4, 0.25 + total * 0.012) * (style === "explosion" ? 0.35 : style === "barrer" ? 0.8 : 1);
+    const baseDur = style === "custom" ? +C.dur : style === "temblar" ? 0.7 : style === "rainbow" ? 1.1 : 0.7;
     for (const n of nodes) {
       if (count >= MAX) break;
       const frag = document.createDocumentFragment();
@@ -38,23 +127,93 @@ window.KatFX = (() => {
         if (!part) continue;
         if (/^\s+$/.test(part) || count >= MAX) { frag.appendChild(document.createTextNode(part)); continue; }
         const s = document.createElement("span");
-        s.className = "kfxW"; s.textContent = part;
-        // sale de un punto aleatorio de la pantalla (una "estrella") y viaja hasta su sitio
-        const sx = Math.random() * innerWidth, sy = Math.random() * innerHeight;
-        s.style.setProperty("--x", (sx - (box.left + box.width / 2)) * 0.6 + "px");
-        s.style.setProperty("--y", (sy - (box.top + 20)) * 0.6 + "px");
-        s.style.setProperty("--r", (Math.random() * 60 - 30) + "deg");
+        s.className = "kfxW" + (style === "estrellas" ? "" : " " + style); s.textContent = part;
+        let x = 0, y = 0;
+        if (style === "estrellas") {
+          x = (Math.random() * innerWidth - cx) * 0.6; y = (Math.random() * innerHeight - (box.top + 20)) * 0.6;
+        } else if (style === "agujero" || style === "explosion") {
+          x = (cx - box.left) - (box.width * (count / total)); y = -30 + Math.random() * 20; // desde el centro
+          x = (Math.random() - 0.5) * 30 + (style === "agujero" ? 0 : 0); y = (Math.random() - 0.5) * 30;
+        } else if (style === "custom") {
+          const d = +C.dist, dirs = { arriba: [0, -d], abajo: [0, d], izquierda: [-d, 0], derecha: [d, 0], centro: [0, 0] };
+          [x, y] = C.from === "estrellas" ? [(Math.random() * innerWidth - cx) * 0.6, (Math.random() * innerHeight - box.top) * 0.6] : (dirs[C.from] || [0, d]);
+          s.style.setProperty("--s", C.scale); s.style.setProperty("--b", C.blur + "px"); s.style.setProperty("--c", C.glow);
+          s.style.animationTimingFunction = C.bounce ? "cubic-bezier(.2,1.5,.4,1)" : "cubic-bezier(.2,.8,.25,1)";
+        }
+        s.style.setProperty("--x", x + "px"); s.style.setProperty("--y", y + "px");
+        s.style.setProperty("--r", (style === "custom" ? +C.rot : Math.random() * 60 - 30) + "deg");
+        s.style.setProperty("--h", Math.floor(count * 23 % 360));
         s.style.setProperty("--w", (count / total * spread).toFixed(3) + "s");
-        s.style.setProperty("--d", (0.55 + Math.random() * 0.35).toFixed(2) + "s");
+        s.style.setProperty("--d", (baseDur + Math.random() * 0.3).toFixed(2) + "s");
         frag.appendChild(s); count++;
       }
       n.parentNode.replaceChild(frag, n);
     }
+    // efectos extra según el estilo
+    if (style === "agujero" || style === "explosion") {
+      // las palabras salen del centro del mensaje: recalcula el desplazamiento real de cada una
+      el.querySelectorAll(".kfxW").forEach(w => {
+        const r = w.getBoundingClientRect();
+        w.style.setProperty("--x", (cx - (r.left + r.width / 2)) + "px");
+        w.style.setProperty("--y", (cy - (r.top + r.height / 2)) + "px");
+      });
+    }
+    if (style === "agujero") {
+      fxAt("kfxHole", cx, cy, [{ transform: "scale(0) rotate(0)", opacity: 0 }, { transform: "scale(1.3) rotate(360deg)", opacity: 1, offset: .15 },
+        { transform: "scale(1) rotate(1080deg)", opacity: 1, offset: .85 }, { transform: "scale(0) rotate(1440deg)", opacity: 0 }], (spread + 0.9) * 1000);
+    } else if (style === "explosion") {
+      fxAt("kfxFlash", cx, cy, [{ transform: "scale(.2)", opacity: 1 }, { transform: "scale(9)", opacity: 0 }], 550);
+      sparks(cx, cy, 26);
+    } else if (style === "barrer") {
+      fxAt("kfxBroom", box.left - 30, box.top + 4, [{ transform: "translateX(0) rotate(-20deg)", opacity: 0 }, { opacity: 1, offset: .1 },
+        { transform: `translateX(${box.width * .5}px) rotate(15deg)`, offset: .5 }, { transform: `translateX(${box.width + 20}px) rotate(-15deg)`, opacity: 0 }],
+        (spread + 0.6) * 1000, "🧹");
+    }
     // al terminar, deja el texto normal (copiar/seleccionar va perfecto)
-    setTimeout(() => el.querySelectorAll(".kfxW").forEach(s => s.replaceWith(document.createTextNode(s.textContent))),
-      (spread + 1.1) * 1000);
-    if (el.normalize) setTimeout(() => el.normalize(), (spread + 1.2) * 1000);
+    const end = (spread + baseDur + 0.6) * 1000;
+    setTimeout(() => el.querySelectorAll(".kfxW").forEach(s => s.replaceWith(document.createTextNode(s.textContent))), end);
+    if (el.normalize) setTimeout(() => el.normalize(), end + 100);
   }
+
+  /* ---------- menú ✨ Animaciones ---------- */
+  const SAMPLE = "¡Miau! Así llegarán las respuestas de KatGPT a tu chat ✨ Prueba otro estilo.";
+  function openMenu() {
+    let m = document.getElementById("kfxMenu");
+    if (!m) { m = document.createElement("div"); m.id = "kfxMenu"; m.onclick = e => { if (e.target === m) closeMenu(); }; document.body.appendChild(m); }
+    const draft = { style: PREF.style, custom: { ...PREF.custom } };
+    const C = draft.custom;
+    const opt = (k, v, l) => `<option value="${v}"${C[k] == v ? " selected" : ""}>${l}</option>`;
+    m.innerHTML = `<div class="kb"><h3>✨ Animaciones</h3><div class="sub">Elige cómo aparece el texto de las respuestas.</div>
+      <div class="grid">${Object.entries(STYLES).map(([k, v]) => `<button class="st${k === draft.style ? " on" : ""}" data-k="${k}"><span class="ic">${v.i}</span><span><b>${v.n}</b><small>${v.d}</small></span></button>`).join("")}</div>
+      <div class="prev" id="kfxPrev">${SAMPLE}</div>
+      <div class="cust${draft.style === "custom" ? " on" : ""}" id="kfxCust">
+        <label>Desde<select data-c="from">${opt("from", "abajo", "⬇ Abajo")}${opt("from", "arriba", "⬆ Arriba")}${opt("from", "izquierda", "⬅ Izquierda")}${opt("from", "derecha", "➡ Derecha")}${opt("from", "centro", "⏺ Centro")}${opt("from", "estrellas", "✨ Estrellas")}</select></label>
+        <label>Distancia: <span>${C.dist}</span>px<input type="range" min="0" max="300" data-c="dist" value="${C.dist}"></label>
+        <label>Giro: <span>${C.rot}</span>°<input type="range" min="-720" max="720" step="15" data-c="rot" value="${C.rot}"></label>
+        <label>Tamaño inicial: <span>${C.scale}</span>×<input type="range" min="0" max="3" step="0.1" data-c="scale" value="${C.scale}"></label>
+        <label>Desenfoque: <span>${C.blur}</span>px<input type="range" min="0" max="15" data-c="blur" value="${C.blur}"></label>
+        <label>Duración: <span>${C.dur}</span>s<input type="range" min="0.2" max="2.5" step="0.1" data-c="dur" value="${C.dur}"></label>
+        <label>Color del brillo<input type="color" data-c="glow" value="${C.glow}"></label>
+        <label>Rebote<select data-c="bounce">${opt("bounce", "true", "Sí")}${opt("bounce", "false", "No")}</select></label>
+      </div>
+      <div class="row"><button onclick="KatFX.closeMenu()">Cancelar</button><button class="go" id="kfxSave">Guardar</button></div></div>`;
+    const prev = () => {
+      const p = m.querySelector("#kfxPrev"); p.textContent = SAMPLE;
+      const keep = PREF; PREF = draft; starIn(p); PREF = keep;
+    };
+    m.querySelectorAll(".st").forEach(b => b.onclick = () => {
+      draft.style = b.dataset.k; m.querySelectorAll(".st").forEach(x => x.classList.toggle("on", x === b));
+      m.querySelector("#kfxCust").classList.toggle("on", draft.style === "custom"); prev();
+    });
+    m.querySelectorAll("[data-c]").forEach(inp => inp.oninput = () => {
+      let v = inp.value; if (inp.dataset.c === "bounce") v = v === "true";
+      C[inp.dataset.c] = v; const sp = inp.parentNode.querySelector("span"); if (sp) sp.textContent = v;
+      clearTimeout(m._t); m._t = setTimeout(prev, 250);
+    });
+    m.querySelector("#kfxSave").onclick = () => { PREF = draft; savePref(); closeMenu(); };
+    m.classList.add("on"); setTimeout(prev, 200);
+  }
+  function closeMenu() { const m = document.getElementById("kfxMenu"); if (m) m.classList.remove("on"); }
 
   function gather(el) {
     if (!el || reduce || el._kfx) return;
@@ -116,5 +275,5 @@ button:active:not(:disabled),.chip:active,.chatItem:active,.opt:active{transform
   }
   // marca un mensaje como ya animado (para no animarlo dos veces)
   function done(m) { if (m) { m.dataset.kfx = "1"; m.classList.remove("kfxPending"); if (io) io.unobserve(m); } }
-  return { starIn, gather, watch, done };
+  return { starIn, gather, watch, done, openMenu, closeMenu, STYLES, get style() { return PREF.style; } };
 })();

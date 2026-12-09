@@ -213,7 +213,7 @@ body.grad header{background:transparent}
   <h3>Personalidad</h3><div id="pList"></div></div>
 
 <div class="sheet" id="sSheet"><div class="grab"></div>
-  <div class="seg"><button id="tabVoz" class="on" onclick="setTab('voz')">🔊 Voz</button><button id="tabDis" onclick="setTab('dis')">🎨 Diseño</button><button id="tabMem" onclick="setTab('mem')">🧠 Memoria</button></div>
+  <div class="seg"><button id="tabVoz" class="on" onclick="setTab('voz')">🔊 Voz</button><button id="tabDis" onclick="setTab('dis')">🎨 Diseño</button><button id="tabMem" onclick="setTab('mem')">🧠 Memoria</button><button onclick="closeSheets();KatFX.openMenu()">✨ Animaciones</button></div>
   <div id="paneVoz"></div><div id="paneDis" style="display:none"></div><div id="paneMem" style="display:none"></div>
 </div>
 
@@ -548,7 +548,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.3.8";
+const APP_VERSION="1.3.9";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -656,6 +656,7 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
+    {v:"1.3.9",d:"9 dic 2026",c:["Nuevo menú ✨ Animaciones: elige cómo llega el texto (Estrellas, Squish, Agujero negro, Barrer, Explosión, Temblar, Rainbow o Custom hecha por ti)."]},
     {v:"1.3.7",d:"9 dic 2026",c:["3 modelos nuevos: ⚡ KatMEGA (varias IAs se reparten el trabajo; el tiempo de respuesta puede variar) y 🧪 Opus 5.5 y Fable (experimentales: son Claude Sonnet 3.5 con un prompt potenciado)."]},
     {v:"1.3.6",d:"9 dic 2026",c:["Nuevo botón ＋ estilo Plus: 🎨 Crear imágenes, 🔎 Investigación profunda con fuentes y 📄 Canvas para editar documentos juntos.","Casi todo tiene animación y los mensajes aparecen volando al deslizar.","El modo Live ahora está también en el menú ＋."]},
     {v:"1.3.5",d:"8 dic 2026",c:["Las letras de cada respuesta llegan volando desde las estrellas del fondo ✨","Los logos de las IAs salen también sin internet."]},
