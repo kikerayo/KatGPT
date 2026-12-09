@@ -83,6 +83,7 @@ window.KatFX = (() => {
 #kfxMenu .row{display:flex;gap:8px;justify-content:flex-end}
 #kfxMenu .row button{border:0;border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:600;background:var(--card,#ffffff18);color:inherit}
 #kfxMenu .row .go{background:var(--accent,#8b5cf6);color:#fff}
+#kfxMenu .kfxT,#kfxMenu #kfxUp{border:0;border-radius:8px;padding:6px 10px;cursor:pointer;background:var(--accent,#8b5cf6);color:#fff;font-weight:600;font-size:12px}
 @media(max-width:480px){#kfxMenu .grid{grid-template-columns:repeat(3,1fr);gap:6px}#kfxMenu .st{flex-direction:column;gap:2px;padding:8px 4px;text-align:center}#kfxMenu .st small{display:none}#kfxMenu .st b{font-size:12px}}`;
   document.head.appendChild(css3);
 
@@ -105,6 +106,7 @@ window.KatFX = (() => {
 
   function starIn(el, forced) {
     const style = forced || PREF.style;
+    if (!forced) msgSound();
     if (!el || reduce || style === "ninguna") return;
     const box = el.getBoundingClientRect();
     const cx = box.left + box.width / 2, cy = box.top + Math.min(box.height / 2, 60);
@@ -175,6 +177,62 @@ window.KatFX = (() => {
     if (el.normalize) setTimeout(() => el.normalize(), end + 100);
   }
 
+  /* ---------- 🔊 sonidos: toques, envíos y mensajes ---------- */
+  const SOUNDS = {
+    burbuja: { n: "Burbuja", i: "🫧" }, cristal: { n: "Cristal", i: "🔔" }, suave: { n: "Click suave", i: "🖱️" },
+    retro: { n: "Retro 8-bit", i: "👾" }, gatito: { n: "Gatito", i: "🐱" },
+    custom: { n: "Custom", i: "🎛️" }, archivo: { n: "Mi sonido", i: "📁" }, off: { n: "Silencio", i: "🔇" },
+  };
+  const DEF_SND = { pick: "burbuja", vol: 0.5, custom: { wave: "sine", freq: 660, dur: 0.12, slide: 1.5 }, file: "", fileName: "" };
+  let SND = { ...DEF_SND };
+  try { const o = JSON.parse(localStorage.getItem("kat_sfx") || "{}"); SND = { ...DEF_SND, ...o, custom: { ...DEF_SND.custom, ...(o.custom || {}) } }; } catch (_) {}
+  const saveSnd = () => { try { localStorage.setItem("kat_sfx", JSON.stringify(SND)); } catch (e) { alert("No cabe ese sonido, prueba uno más corto"); } };
+  let AC = null, fileBuf = null, fileSrc = "";
+  const ac = () => (AC = AC || new (window.AudioContext || window.webkitAudioContext)());
+  // tono sintetizado: onda, frecuencia, duración, cuánto sube/baja
+  function tone(c, wave, f, dur, slide, vol, t0 = 0) {
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+    o.type = wave; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, f * slide), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  // kind: tap (toque), send (enviar), msg (llega un mensaje)
+  const PITCH = { tap: 1, send: 1.25, msg: 0.8 };
+  async function playSfx(kind = "tap", cfg = SND) {
+    if (cfg.pick === "off" || !cfg.vol) return;
+    let c; try { c = ac(); if (c.state === "suspended") await c.resume(); } catch (_) { return; }
+    const v = cfg.vol * 0.35, k = PITCH[kind] || 1;
+    switch (cfg.pick) {
+      case "burbuja": tone(c, "sine", 380 * k, 0.11, 2.6, v); break;
+      case "cristal": tone(c, "sine", 1568 * k, 0.35, 1, v * .7); tone(c, "sine", 2093 * k, 0.28, 1, v * .35, .02); break;
+      case "suave": tone(c, "triangle", 900 * k, 0.04, 0.5, v * .9); break;
+      case "retro": tone(c, "square", 523 * k, 0.06, 1, v * .45); tone(c, "square", 784 * k, 0.07, 1, v * .45, .06); break;
+      case "gatito": tone(c, "sawtooth", 700 * k, 0.09, 1.6, v * .25); tone(c, "sine", 1100 * k, 0.16, 0.55, v * .6, .07); break;
+      case "custom": { const C = cfg.custom; tone(c, C.wave, +C.freq * k, +C.dur, +C.slide, v); break; }
+      case "archivo": {
+        if (!cfg.file) return;
+        try {
+          if (fileSrc !== cfg.file) { const ab = await (await fetch(cfg.file)).arrayBuffer(); fileBuf = await c.decodeAudioData(ab); fileSrc = cfg.file; }
+          const b = c.createBufferSource(), g = c.createGain(); b.buffer = fileBuf; b.playbackRate.value = k; g.gain.value = cfg.vol;
+          b.connect(g).connect(c.destination); b.start();
+        } catch (_) {}
+      }
+    }
+  }
+  // cada toque en algo interactivo suena; enviar con Enter suena distinto
+  let lastTap = 0;
+  addEventListener("pointerdown", e => {
+    const t = e.target.closest && e.target.closest("button,a,.chip,.chatItem,.opt,.st,input[type=checkbox],select,[onclick],summary,label");
+    if (!t || Date.now() - lastTap < 60) return; lastTap = Date.now();
+    const send = t.id === "send" || t.id === "sendBtn" || /enviar|send/i.test(t.title || "") || t.classList.contains("send");
+    playSfx(send ? "send" : "tap");
+  }, true);
+  addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && e.target && e.target.matches && e.target.matches("textarea,#input,#prompt")) playSfx("send");
+  }, true);
+  let lastMsg = 0;
+  const msgSound = () => { if (Date.now() - lastMsg > 250) { lastMsg = Date.now(); playSfx("msg"); } };
+
   /* ---------- menú ✨ Animaciones ---------- */
   const SAMPLE = "¡Miau! Así llegarán las respuestas de KatGPT a tu chat ✨ Prueba otro estilo.";
   function openMenu() {
@@ -182,8 +240,9 @@ window.KatFX = (() => {
     if (!m) { m = document.createElement("div"); m.id = "kfxMenu"; m.onclick = e => { if (e.target === m) closeMenu(); }; document.body.appendChild(m); }
     const draft = { style: PREF.style, custom: { ...PREF.custom } };
     const C = draft.custom;
+    const sd = { ...SND, custom: { ...SND.custom } };
     const opt = (k, v, l) => `<option value="${v}"${C[k] == v ? " selected" : ""}>${l}</option>`;
-    m.innerHTML = `<div class="kb"><h3>✨ Animaciones</h3><div class="sub">Elige cómo aparece el texto de las respuestas.</div>
+    m.innerHTML = `<div class="kb"><h3>✨ Animaciones y sonidos</h3><div class="sub">Elige cómo aparece el texto de las respuestas.</div>
       <div class="grid">${Object.entries(STYLES).map(([k, v]) => `<button class="st${k === draft.style ? " on" : ""}" data-k="${k}"><span class="ic">${v.i}</span><span><b>${v.n}</b><small>${v.d}</small></span></button>`).join("")}</div>
       <div class="prev" id="kfxPrev">${SAMPLE}</div>
       <div class="cust${draft.style === "custom" ? " on" : ""}" id="kfxCust">
@@ -196,6 +255,19 @@ window.KatFX = (() => {
         <label>Color del brillo<input type="color" data-c="glow" value="${C.glow}"></label>
         <label>Rebote<select data-c="bounce">${opt("bounce", "true", "Sí")}${opt("bounce", "false", "No")}</select></label>
       </div>
+      <h3 style="margin-top:14px">🔊 Sonidos</h3><div class="sub">Suenan al tocar botones, al enviar y cuando llega un mensaje.</div>
+      <div class="grid" id="kfxSnd">${Object.entries(SOUNDS).map(([k, v]) => `<button class="st${k === sd.pick ? " on" : ""}" data-s="${k}"><span class="ic">${v.i}</span><span><b>${v.n}</b></span></button>`).join("")}</div>
+      <div class="cust on" style="margin-top:10px"><label>Volumen: <span>${Math.round(sd.vol * 100)}</span>%<input type="range" min="0" max="1" step="0.05" data-v="vol" value="${sd.vol}"></label>
+        <label>Probar<span style="display:flex;gap:6px"><button type="button" class="kfxT" data-t="tap">Toque</button><button type="button" class="kfxT" data-t="send">Enviar</button><button type="button" class="kfxT" data-t="msg">Mensaje</button></span></label></div>
+      <div class="cust${sd.pick === "custom" ? " on" : ""}" id="kfxSndC">
+        <label>Onda<select data-sc="wave">${["sine", "triangle", "square", "sawtooth"].map(w => `<option${sd.custom.wave === w ? " selected" : ""} value="${w}">${{ sine: "Suave", triangle: "Flauta", square: "Retro", sawtooth: "Zumbido" }[w]}</option>`).join("")}</select></label>
+        <label>Tono: <span>${sd.custom.freq}</span>Hz<input type="range" min="80" max="2500" step="10" data-sc="freq" value="${sd.custom.freq}"></label>
+        <label>Duración: <span>${sd.custom.dur}</span>s<input type="range" min="0.03" max="0.8" step="0.01" data-sc="dur" value="${sd.custom.dur}"></label>
+        <label>Deslizar: <span>${sd.custom.slide}</span>×<input type="range" min="0.3" max="3" step="0.1" data-sc="slide" value="${sd.custom.slide}"></label>
+      </div>
+      <div class="cust${sd.pick === "archivo" ? " on" : ""}" id="kfxSndF"><label style="grid-column:1/-1">Sube tu sonido (mp3, wav, ogg · máx. 600 KB)
+        <span style="display:flex;gap:8px;align-items:center"><button type="button" id="kfxUp">📁 Subir sonido</button><small id="kfxFn">${sd.fileName ? "🎵 " + sd.fileName : "Ninguno todavía"}</small></span>
+        <input type="file" id="kfxFile" accept="audio/*" style="display:none"></label></div>
       <div class="row"><button onclick="KatFX.closeMenu()">Cancelar</button><button class="go" id="kfxSave">Guardar</button></div></div>`;
     const prev = () => {
       const p = m.querySelector("#kfxPrev"); p.textContent = SAMPLE;
@@ -210,7 +282,26 @@ window.KatFX = (() => {
       C[inp.dataset.c] = v; const sp = inp.parentNode.querySelector("span"); if (sp) sp.textContent = v;
       clearTimeout(m._t); m._t = setTimeout(prev, 250);
     });
-    m.querySelector("#kfxSave").onclick = () => { PREF = draft; savePref(); closeMenu(); };
+    m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => {
+      sd.pick = b.dataset.s; m.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x === b));
+      m.querySelector("#kfxSndC").classList.toggle("on", sd.pick === "custom"); m.querySelector("#kfxSndF").classList.toggle("on", sd.pick === "archivo");
+      if (sd.pick === "archivo" && !sd.file) m.querySelector("#kfxFile").click(); else setTimeout(() => playSfx("msg", sd), 80);
+    });
+    m.querySelectorAll("[data-v],[data-sc]").forEach(inp => inp.oninput = () => {
+      if (inp.dataset.v) sd.vol = +inp.value; else sd.custom[inp.dataset.sc] = inp.dataset.sc === "wave" ? inp.value : +inp.value;
+      const sp = inp.parentNode.querySelector("span"); if (sp) sp.textContent = inp.dataset.v ? Math.round(sd.vol * 100) : inp.value;
+      clearTimeout(m._s); m._s = setTimeout(() => playSfx("tap", sd), 120);
+    });
+    m.querySelectorAll(".kfxT").forEach(b => b.onclick = e => { e.stopPropagation(); setTimeout(() => playSfx(b.dataset.t, sd), 90); });
+    m.querySelector("#kfxUp").onclick = () => m.querySelector("#kfxFile").click();
+    m.querySelector("#kfxFile").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (f.size > 600 * 1024) { alert("Ese sonido pesa mucho (máx. 600 KB). Usa uno más corto."); return; }
+      const r = new FileReader(); r.onload = () => { sd.file = r.result; sd.fileName = f.name; sd.pick = "archivo";
+        m.querySelector("#kfxFn").textContent = "🎵 " + f.name; m.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x.dataset.s === "archivo"));
+        m.querySelector("#kfxSndF").classList.add("on"); playSfx("msg", sd); }; r.readAsDataURL(f);
+    };
+    m.querySelector("#kfxSave").onclick = () => { PREF = draft; savePref(); SND = sd; saveSnd(); closeMenu(); };
     m.classList.add("on"); setTimeout(prev, 200);
   }
   function closeMenu() { const m = document.getElementById("kfxMenu"); if (m) m.classList.remove("on"); }
@@ -275,5 +366,5 @@ button:active:not(:disabled),.chip:active,.chatItem:active,.opt:active{transform
   }
   // marca un mensaje como ya animado (para no animarlo dos veces)
   function done(m) { if (m) { m.dataset.kfx = "1"; m.classList.remove("kfxPending"); if (io) io.unobserve(m); } }
-  return { starIn, gather, watch, done, openMenu, closeMenu, STYLES, get style() { return PREF.style; } };
+  return { starIn, gather, watch, done, openMenu, closeMenu, STYLES, SOUNDS, playSfx, get style() { return PREF.style; } };
 })();
