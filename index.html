@@ -225,7 +225,7 @@ const API="https://penguin-ai.pages.dev/v1";
 const IS_PC=!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints>1 && /Mac/.test(navigator.userAgent));
 const EXE_URL="https://github.com/kikerayo/KatGPT/releases/latest/download/KatGPT.exe";
 const PC_CARD=()=>IS_PC?`<a class="pcDl" href="${EXE_URL}"><span class="i">💻</span><span><b>KatGPT para Windows</b><small>Con agente de código, voz y actualizaciones automáticas</small></span><span class="go2">Descargar</span></a>`:"";
-const MODELS=["gpt-4o-mini","gpt-4o","gpt-4","gpt-3.5-turbo","gpt-5-3-mini","gpt-5-5","gpt-5-5-mini","gpt-5-6","gpt-5-6-mini","gpt-6","gpt-6-mini","gpt-oss","gpt-oss-20b",
+const MODELS=["KatMEGA","Opus 5.5","Fable","gpt-4o-mini","gpt-4o","gpt-4","gpt-3.5-turbo","gpt-5-3-mini","gpt-5-5","gpt-5-5-mini","gpt-5-6","gpt-5-6-mini","gpt-6","gpt-6-mini","gpt-oss","gpt-oss-20b",
  "gemma","gemma-4-26b-a4b","deepseek","glm","claude-sonnet-3.5","gemini-2.5-pro","gemini-3.6-flash","Qwen3.5-9B","Qwen3.6-27B","qwen3.6-35b-a3b","qwen3.8-27b","qwen3-vl-30b-a3b","qwen-coder",
  "llama-4-scout","llama3.1-8B","nemotron3-nano-30b","nemotron3-omni-30b","auto","agent","laguna-xs-2.1","Olala-v1.0-mini-7A1B","Olala-v1.0-summarise"];
 const VISION=["Qwen3.6-27B","qwen3-vl-30b-a3b","gemma-4-26b-a4b"];
@@ -370,7 +370,26 @@ function render(){
 const scrollDown=()=>requestAnimationFrame(()=>$("msgs").scrollTop=$("msgs").scrollHeight);
 
 /* ---------- enviar ---------- */
+const POWER_PROMPT='MODO EXPERIMENTAL POTENCIADO: piensa paso a paso por dentro antes de responder, revisa tu respuesta buscando errores, da respuestas completas, precisas y bien estructuradas, con código funcional y probado mentalmente cuando haga falta. Si algo es ambiguo, elige la interpretación más útil. No te rindas ni digas que no puedes si hay una forma de ayudar.', MEGA_TEAM=['gpt-5-5', 'claude-sonnet-3.5', 'gemini-2.5-pro', 'deepseek'], SPECIAL={"Opus 5.5":"claude-sonnet-3.5","Fable":"claude-sonnet-3.5"};
 async function ask(model,messages){
+  if(SPECIAL[model]){ const ms=messages.map(m=>({...m}));
+    if(ms[0]&&ms[0].role==="system"&&typeof ms[0].content==="string") ms[0].content+="\n"+POWER_PROMPT; else ms.unshift({role:"system",content:POWER_PROMPT});
+    return askRaw(SPECIAL[model],ms); }
+  if(model==="KatMEGA"){
+    const rs=await Promise.allSettled(MEGA_TEAM.map(m=>askRaw(m,messages)));
+    const ok=rs.map((r,i)=>r.status==="fulfilled"?{m:MEGA_TEAM[i],r:r.value}:null).filter(Boolean);
+    if(!ok.length) throw new Error("ninguna IA del equipo KatMEGA respondió");
+    const sources=[].concat(...ok.map(o=>o.r.sources||[])).filter((s,i,a)=>a.findIndex(x=>x.url===s.url)===i);
+    if(ok.length===1) return {text:ok[0].r.text,sources};
+    const last=[...messages].reverse().find(m=>m.role==="user"&&typeof m.content==="string");
+    const sys=(messages.find(m=>m.role==="system")||{}).content||"";
+    const f=await askRaw("gpt-5-5",[{role:"system",content:sys+"\nEres KatMEGA. Varias IAs de tu equipo han respondido. Fusiónalas en UNA respuesta final, la mejor posible: quédate con lo correcto de cada una, corrige errores, no menciones que hubo varias respuestas."},
+      {role:"user",content:"Pregunta del usuario:\n"+(last?last.content:"")+"\n\n"+ok.map(o=>"### Respuesta de "+o.m+"\n"+o.r.text).join("\n\n")}]);
+    return {text:f.text,sources};
+  }
+  return askRaw(model,messages);
+}
+async function askRaw(model,messages){
   const r=await fetch(API+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model,messages})});
   if(!r.ok) throw new Error("HTTP "+r.status);
   const d=await r.json(); if(d.error) throw new Error(d.error.message||d.error);
@@ -425,7 +444,10 @@ function renderSheet(){
   $("mList").innerHTML=Object.entries(g).map(([n,ms])=>`<h3>${n}</h3>`+ms.map(m=>`<button class="opt ${m===CFG.model?"on":""}" onclick="setModel('${m}')">${logoImg(m,20)}${pretty(m)}</button>`).join("")).join("");
   $("pList").innerHTML=Object.keys(PERSONAS).map(p=>`<button class="opt ${p===CFG.persona?"on":""}" onclick="setPersona('${p}')">${p}</button>`).join("");
 }
-function setModel(m){ CFG.model=m; saveCfg(); applyTheme(); closeSheets(); }
+const SPECIAL_NOTICE={"Opus 5.5":'Aviso honesto: Opus 5.5 y Fable de KatGPT son en realidad Claude Sonnet 3.5 con un prompt especial que lo hace mucho más potente. Es EXPERIMENTAL: no son los modelos oficiales de Anthropic.',"Fable":'Aviso honesto: Opus 5.5 y Fable de KatGPT son en realidad Claude Sonnet 3.5 con un prompt especial que lo hace mucho más potente. Es EXPERIMENTAL: no son los modelos oficiales de Anthropic.',"KatMEGA":'KatMEGA junta varias IAs que se reparten el trabajo y luego fusiona sus respuestas. El tiempo de respuesta puede variar (a veces tarda bastante).'};
+function specialNotice(m){ const k="kat_notice_"+(m==="KatMEGA"?"mega":"claude"); if(!SPECIAL_NOTICE[m]||localStorage.getItem(k)) return;
+  localStorage.setItem(k,"1"); setTimeout(()=>alert((m==="KatMEGA"?"⚡ ":"🧪 ")+SPECIAL_NOTICE[m]),50); }
+function setModel(m){ specialNotice(m); CFG.model=m; saveCfg(); applyTheme(); closeSheets(); }
 function setPersona(p){ CFG.persona=p; saveCfg(); renderSheet(); }
 
 /* ---------- uso + infinito ---------- */
@@ -526,7 +548,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.3.6";
+const APP_VERSION="1.3.7";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -634,6 +656,7 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
+    {v:"1.3.7",d:"9 dic 2026",c:["3 modelos nuevos: ⚡ KatMEGA (varias IAs se reparten el trabajo; el tiempo de respuesta puede variar) y 🧪 Opus 5.5 y Fable (experimentales: son Claude Sonnet 3.5 con un prompt potenciado)."]},
     {v:"1.3.6",d:"9 dic 2026",c:["Nuevo botón ＋ estilo Plus: 🎨 Crear imágenes, 🔎 Investigación profunda con fuentes y 📄 Canvas para editar documentos juntos.","Casi todo tiene animación y los mensajes aparecen volando al deslizar.","El modo Live ahora está también en el menú ＋."]},
     {v:"1.3.5",d:"8 dic 2026",c:["Las letras de cada respuesta llegan volando desde las estrellas del fondo ✨","Los logos de las IAs salen también sin internet."]},
     {v:"1.3.4",d:"8 dic 2026",c:["Cambia tu foto de perfil, nombre y color en el móvil (toca tu perfil)."]},
