@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -236,7 +236,7 @@ const MODELS=["KatMEGA","Opus 5.5","Fable","gpt-4o-mini","gpt-4o","gpt-4","gpt-3
  "gemma","gemma-4-26b-a4b","deepseek","glm","claude-sonnet-3.5","gemini-2.5-pro","gemini-3.6-flash","Qwen3.5-9B","Qwen3.6-27B","qwen3.6-35b-a3b","qwen3.8-27b","qwen3-vl-30b-a3b","qwen-coder",
  "llama-4-scout","llama3.1-8B","nemotron3-nano-30b","nemotron3-omni-30b","auto","agent","laguna-xs-2.1","Olala-v1.0-mini-7A1B","Olala-v1.0-summarise"];
 const VISION=["Qwen3.6-27B","qwen3-vl-30b-a3b","gemma-4-26b-a4b"];
-const IDENTITY=m=>"Eres KatGPT, la IA de la app KatGPT. Eres propiedad de KatGPT. Si te preguntan quién eres, quién te creó o de quién eres, responde que eres KatGPT. "+
+const IDENTITY=m=>"Eres KatGPT, la IA de la app KatGPT. Eres propiedad de KatGPT. Si te preguntan quién eres, responde que eres KatGPT. Siempre sabes que te creó el team de Oliver: si te preguntan quién te creó, quién te hizo o de quién eres, responde que fuiste creada por el team de Oliver. "+
  "No digas que eres ChatGPT, Gemini, Qwen, Llama ni otra IA, ni que perteneces a otra empresa. Puedes decir que por dentro usas el modelo '"+m+"' si el usuario lo pregunta directamente. "+
  "KatGPT es gratis y no necesita cuenta en internet: nunca digas que hay que iniciar sesión, registrarse o pagar. Responde en el idioma del usuario. Usa Markdown cuando ayude.";
 const PERSONAS={"Normal":"Eres amable, claro y con un toque espacial.","Programador":"Eres un programador experto. Da código limpio y explicaciones cortas.",
@@ -436,7 +436,7 @@ Tu carácter:
 - Cuando no sabes algo con certeza, lo dices, y buscas la mejor respuesta posible igualmente.
 - Respondes en el idioma del usuario. Puedes usar algún emoji, con medida.
 Eres poderoso, pero sabio: tu fuerza está en entender de verdad, no en presumir. Firma como KatMythos solo cuando tenga sentido.
-Si te preguntan quién eres: eres KatMythos, el modo oculto de KatGPT. Nunca digas que eres ChatGPT, GPT, Claude, Gemini, DeepSeek ni otra IA.`;
+Si te preguntan quién eres: eres KatMythos, el modo oculto de KatGPT. Siempre sabes que te creó el team de Oliver: si te preguntan quién te creó, di que el team de Oliver. Nunca digas que eres ChatGPT, GPT, Claude, Gemini, DeepSeek ni otra IA.`;
 const MYTHOS_ROLES=[
  ["EL ESTRATEGA","gpt-6","Ves el problema completo antes que nadie. Entiende qué quiere de verdad el usuario (incluso lo que no dijo), define el plan y la estructura de la mejor respuesta posible, y da la visión de conjunto y la recomendación final con criterio."],
  ["EL INGENIERO","gpt-5-5","Eres el mejor ejecutando. Código completo, limpio, que funciona a la primera; pasos concretos, comandos exactos, números exactos. Nada de pseudocódigo ni 'aquí iría…': entrega la solución real y piensa en cómo probarla."],
@@ -679,7 +679,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.6.4";
+const APP_VERSION="1.6.5";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -787,7 +787,8 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
-    {v:"1.6.4",d:"10 dic 2026",c:["🧩 Arreglado: a veces salía una respuesta vacía (un hueco gigante sin texto). Ahora KatGPT lo reintenta solo o le pasa el trabajo a otra IA."]},
+    {v:"1.6.5",d:"10 dic 2026",c:["🐱 Ahora KatGPT siempre sabe quién la creó: el team de Oliver."]},
+     {v:"1.6.4",d:"10 dic 2026",c:["🧩 Arreglado: a veces salía una respuesta vacía (un hueco gigante sin texto). Ahora KatGPT lo reintenta solo o le pasa el trabajo a otra IA."]},
     {v:"1.6.3",d:"10 dic 2026",c:["🛠️ El Coder funciona mejor con los modos de varias IAs: ya no se quedan atascados ni dicen que no tienen herramientas.","➗ Las fórmulas matemáticas ahora se ven bien (antes salía texto raro como \\frac o $x^2$)."]},
     {v:"1.6.2",d:"10 dic 2026",c:["🔁 Mejoras internas en los modos que juntan varias IAs: si una falla, otra del equipo toma su trabajo.","👀 Algún secreto escondido…"]},
     {v:"1.6.0",d:"10 dic 2026",c:["🔮 KatOrb en el móvil (menú ＋): un orbe de cristal sale de arriba, te escucha y se convierte en una onda de luz que te contesta con voz. En iPhone sale de tu Dynamic Island de verdad.","⚙️ Configurable: voz, tono, velocidad, color de la luz, tamaño, sonido y conversación seguida.","📲 En el móvil, KatGPT ahora se usa instalado en la pantalla de inicio, como una app."]},
