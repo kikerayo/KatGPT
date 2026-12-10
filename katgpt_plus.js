@@ -53,6 +53,7 @@ window.KatPlus = (() => {
       <div id="plusMenu">${Object.entries(MODES).map(([k, m]) =>
         `<button onclick="KatPlus.setMode('${k}')"><span class="i">${m.icon}</span><span>${m.name}<small>${
           { img: "Dibuja lo que le pidas", research: "Busca muchas veces y te hace un informe con fuentes", canvas: "Un documento o código que editáis juntos" }[k]}</small></span></button>`).join("")}
+        <button onclick="KatOrb.open()"><span class="i">🔮</span><span>KatOrb<small>Tu asistente de voz, como Siri</small></span></button>
         <button onclick="KatCoder.open()"><span class="i">✻</span><span>Coder <b style="font-size:10px;color:var(--accent)">EXPERIMENTAL</b><small>Programa, ejecuta Python/JS y usa GitHub</small></span></button>
         <button onclick="document.getElementById('plusMenu').classList.remove('on');KatVoice.start()"><span class="i">🌀</span><span>Modo Live<small>Habla con KatGPT en voz alta</small></span></button></div>
       <div id="canvasP"><header><b>📝 Canvas</b><button onclick="KatPlus.copyCanvas()">Copiar</button><button onclick="KatPlus.closeCanvas()">Cerrar</button></header>
