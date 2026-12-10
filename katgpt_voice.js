@@ -235,6 +235,22 @@ async function speakKat(parts){
     if(my!==speakToken) return;
   }
 }
+/* voces neurales de internet (el host da V.tts(texto, genero, velocidad) -> mp3 base64) */
+async function speakNeural(parts){
+  const my = ++speakToken, g = V.settings.gender||"mujer", rate = +V.settings.rate||1;
+  const synth = s => V.tts(s, g, rate);
+  let pending = synth(parts[0]);
+  for (let i=0;i<parts.length;i++){
+    const b64 = await pending; if(my!==speakToken) return;
+    if (!b64) throw new Error("sin audio");
+    if (i+1<parts.length) pending = synth(parts[i+1]);
+    await new Promise(r=>{
+      const a = katAudio = new Audio("data:audio/mpeg;base64,"+b64);
+      a.onended = a.onerror = r; a.play().catch(r);
+    });
+    if(my!==speakToken) return;
+  }
+}
 function speakSystem(parts, solo){
   return new Promise(res=>{
     let i=0; const voice=pickVoice(), my=++speakToken;
@@ -250,6 +266,10 @@ V.speak = async function(text){
   // junta frases cortas para que suene más natural
   const parts=[]; for(const p of raw.map(s=>s.trim()).filter(Boolean)){ if(parts.length && parts[parts.length-1].length<60) parts[parts.length-1]+=" "+p; else parts.push(p); }
   if(!parts.length) return;
+  if (V.tts){
+    try { await speakNeural(parts); return; }
+    catch(e){ console.warn("Voz neural no disponible:", e); }
+  }
   if ((V.settings.engine||"kat")==="kat"){
     try { await speakKat(parts); return; }
     catch(e){ console.warn("Voz KatGPT no disponible, uso la del dispositivo:", e); }
@@ -285,7 +305,7 @@ async function loop(){
       let reply;
       try{ reply=(await V.ask(text, img))||""; }catch(e){ reply="Uy, esa IA no respondió. Prueba con otra."; }
       if(!V.active) break;
-      if((V.settings.engine||"kat")==="kat" && !(await V.katReady(V.settings.gender||"mujer"))){
+      if(!V.tts && (V.settings.engine||"kat")==="kat" && !(await V.katReady(V.settings.gender||"mujer"))){
         setState("thinking","Descargando voz…");
         try{ await V.katDownload(V.settings.gender||"mujer", p=>$("kvState").textContent="Descargando voz… "+p+"%"); }catch{}
       }
