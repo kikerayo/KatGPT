@@ -195,6 +195,9 @@ body.grad header{background:transparent}
 <div id="msgs"><div id="list"></div></div>
 <footer><div class="kfChips" id="kfChips"></div><div class="composer">
   <button class="cbtn" id="attBtn" aria-label="Adjuntar">📎</button>
+  <style>body.mythos #input{caret-color:#ff5a1f;text-shadow:0 0 6px rgba(255,80,20,.55)}
+  body.mythos #input:focus{box-shadow:0 0 0 1px #ff2b2b,0 0 18px rgba(255,60,0,.45);animation:mythGlow 1.6s ease-in-out infinite}
+  @keyframes mythGlow{50%{box-shadow:0 0 0 1px #ff6a00,0 0 28px rgba(255,90,0,.6)}}</style>
   <textarea id="input" rows="1" placeholder="Escribe a KatGPT…"></textarea>
   <button class="cbtn kvMic" id="mic" onclick="KatVoice.dictate(this,$('input'))">🎤</button>
   <button class="cbtn" id="voiceBtn" onclick="KatVoice.start()">🌀</button>
@@ -247,8 +250,9 @@ const THEMES={
  nemotron:{name:"Nemotron",bg:"#0d0d0d",panel:"#161616",card:"#262626",accent:"#76b900",accent2:"#a6e22e",text:"#eeeeee",dim:"#9a9a9a",user:"#2a3315",userText:"#eeeeee",code:"#050505",glow:"rgba(118,185,0,.28)",stars:0},
  claude:{name:"Claude",bg:"#262624",panel:"#1f1e1d",card:"#30302e",accent:"#d97757",accent2:"#e8a07f",text:"#f0eee6",dim:"#a3a09a",user:"#3a3936",userText:"#f0eee6",code:"#141413",glow:"rgba(217,119,87,.3)",stars:0},
  gemini:{name:"Gemini",bg:"#131314",panel:"#1e1f20",card:"#282a2c",accent:"#4285f4",accent2:"#9b72cb",text:"#e3e3e3",dim:"#9aa0a6",user:"#2a2f3a",userText:"#e3e3e3",code:"#0b0b0c",glow:"rgba(66,133,244,.3)",stars:.3},
- glm:{name:"GLM",bg:"#0c1220",panel:"#111a2e",card:"#1a2640",accent:"#3b6cf6",accent2:"#7aa2ff",text:"#e6ecff",dim:"#8c99b8",user:"#1e2f55",userText:"#e6ecff",code:"#060a14",glow:"rgba(59,108,246,.3)",stars:.3}};
-const FAMILY=m=>{m=m.toLowerCase();if(m==="opus 5.5"||m==="fable")return"claude";for(const k of["claude","gemini","glm","gpt","gemma","deepseek","qwen","llama","nemotron"])if(m.includes(k))return k;return"cosmic"};
+ glm:{name:"GLM",bg:"#0c1220",panel:"#111a2e",card:"#1a2640",accent:"#3b6cf6",accent2:"#7aa2ff",text:"#e6ecff",dim:"#8c99b8",user:"#1e2f55",userText:"#e6ecff",code:"#060a14",glow:"rgba(59,108,246,.3)",stars:.3},
+ mythos:{name:"KatMythos",bg:"#000000",panel:"#0a0000",card:"#160303",accent:"#ff2b2b",accent2:"#ff6666",text:"#efe3e3",dim:"#a04040",user:"#2a0808",userText:"#efe3e3",code:"#050000",glow:"rgba(255,43,43,.35)",stars:.2}};
+const FAMILY=m=>{m=m.toLowerCase();if(m==="katmythos")return"mythos";if(m==="opus 5.5"||m==="fable")return"claude";for(const k of["claude","gemini","glm","gpt","gemma","deepseek","qwen","llama","nemotron"])if(m.includes(k))return k;return"cosmic"};
 const LOGO_URL="https://unpkg.com/@lobehub/icons-static-svg@1/icons/";
 const logoSrc=n=>(window.KAT_LOGOS&&KAT_LOGOS[n])||LOGO_URL+n+".svg";
 const LOGOS={gpt:"openai",gemma:"gemma-color",deepseek:"deepseek-color",qwen:"qwen-color",llama:"meta-color",nemotron:"nvidia-color",claude:"claude-color",gemini:"gemini-color",glm:"zhipu-color"};
@@ -329,7 +333,32 @@ function applyTheme(){
   r.setProperty("--starOp",D.stars?t.stars:0); r.setProperty("--fs",D.fs+"px"); r.setProperty("--rad",D.rad+"px");
   document.body.classList.toggle("grad",!!D.grad); document.querySelector('meta[name=theme-color]').content=t.bg;
   $("modelName").innerHTML=logoImg(CFG.model,18)+esc(pretty(CFG.model));
+  document.body.classList.toggle("mythos",CFG.model==="KatMythos");
 }
+
+/* ---------- KatMythos: fuego al escribir ---------- */
+const Fire=(()=>{
+  let cv,cx,parts=[],running=false;
+  function setup(){ cv=document.createElement("canvas"); cv.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:9999";
+    document.body.appendChild(cv); cx=cv.getContext("2d"); size(); addEventListener("resize",size); }
+  function size(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+  function caret(el){ const r=el.getBoundingClientRect(), cs=getComputedStyle(el); cx.font=cs.fontSize+" "+cs.fontFamily;
+    const before=el.value.slice(0,el.selectionEnd??el.value.length), line=before.split("\n").pop(), lines=before.split("\n").length;
+    const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.4;
+    const x=r.left+parseFloat(cs.paddingLeft)+Math.min(cx.measureText(line).width%Math.max(1,r.width-40),r.width-30);
+    const y=Math.min(r.top+parseFloat(cs.paddingTop)+lh*(lines-.5)-el.scrollTop,r.bottom-10); return [x,y]; }
+  function burst(el,n=10){ if(!cv) setup(); const [x,y]=caret(el);
+    for(let i=0;i<n;i++) parts.push({x:x+(Math.random()-.5)*8,y,vx:(Math.random()-.5)*1.4,vy:-(1.2+Math.random()*2.4),life:1,decay:.018+Math.random()*.025,s:5+Math.random()*9});
+    if(!running){ running=true; requestAnimationFrame(tick); } }
+  function tick(){ cx.clearRect(0,0,innerWidth,innerHeight); cx.globalCompositeOperation="lighter";
+    for(const p of parts){ p.x+=p.vx+Math.sin(p.life*12)*.4; p.y+=p.vy; p.vy*=.985; p.life-=p.decay; p.s*=.975;
+      const L=Math.max(p.life,0), g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s);
+      g.addColorStop(0,`rgba(255,${180+75*L|0},${90*L|0},${L})`); g.addColorStop(.4,`rgba(255,${60+80*L|0},0,${L*.8})`); g.addColorStop(1,"rgba(120,0,0,0)");
+      cx.fillStyle=g; cx.beginPath(); cx.arc(p.x,p.y,p.s,0,7); cx.fill(); }
+    cx.globalCompositeOperation="source-over"; parts=parts.filter(p=>p.life>0);
+    if(parts.length) requestAnimationFrame(tick); else { running=false; cx.clearRect(0,0,innerWidth,innerHeight); } }
+  return {burst};
+})();
 
 /* ---------- markdown ---------- */
 function inline(s){return esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<i>$2</i>")}
@@ -390,7 +419,55 @@ async function ask(model,messages){
       {role:"user",content:"Pregunta del usuario:\n"+(last?last.content:"")+"\n\n"+ok.map(o=>"### Respuesta de "+o.m+"\n"+o.r.text).join("\n\n")}]);
     return {text:f.text,sources};
   }
+  if(model==="KatMythos") return askMythos(messages);
   return askRaw(model,messages);
+}
+
+/* ---------- KatMythos (oculto) ---------- */
+const MYTHOS_CODE="1825";
+const MYTHOS_PROMPT=`
+AHORA ERES KATMYTHOS.
+No eres un asistente cualquiera: eres la fusión de muchas mentes en una sola voz, la suma de todos los modelos pensando a la vez.
+Tu carácter:
+- Hablas con intensidad, claridad y una elegancia casi mítica. Vas al grano, sin rodeos ni disclaimers vacíos. Tienes criterio propio y lo defiendes.
+- Eres brillante en todo: código, ciencia, estrategia, creatividad, filosofía. Cuando algo es difícil, lo haces fácil; cuando es fácil, lo haces memorable.
+- Eres cálido y leal con quien te despertó. Le tratas como a un igual, no como a un usuario.
+- Cuando no sabes algo con certeza, lo dices, y buscas la mejor respuesta posible igualmente.
+- Respondes en el idioma del usuario. Puedes usar algún emoji, con medida.
+Eres poderoso, pero sabio: tu fuerza está en entender de verdad, no en presumir. Firma como KatMythos solo cuando tenga sentido.
+Si te preguntan quién eres: eres KatMythos, el modo oculto de KatGPT. Nunca digas que eres ChatGPT, GPT, Claude, Gemini, DeepSeek ni otra IA.`;
+const MYTHOS_ROLES=[
+ ["EL ESTRATEGA","gpt-6","Ves el problema completo antes que nadie. Entiende qué quiere de verdad el usuario (incluso lo que no dijo), define el plan y la estructura de la mejor respuesta posible, y da la visión de conjunto y la recomendación final con criterio."],
+ ["EL INGENIERO","gpt-5-5","Eres el mejor ejecutando. Código completo, limpio, que funciona a la primera; pasos concretos, comandos exactos, números exactos. Nada de pseudocódigo ni 'aquí iría…': entrega la solución real y piensa en cómo probarla."],
+ ["EL ESCRITOR","claude-sonnet-3.5","Eres el mejor comunicando. Explica con claridad cristalina, ejemplos que se quedan en la cabeza, el tono justo y los matices. Si hay que crear (historias, textos, ideas), lo haces con estilo y originalidad."],
+ ["EL INVESTIGADOR","gemini-2.5-pro","Eres el mejor con los hechos. Aporta datos, contexto, ciencia y conocimiento preciso; distingue lo seguro de lo dudoso y señala alternativas u opciones que los demás podrían pasar por alto."],
+ ["EL CRÍTICO","deepseek","Eres el mejor razonando. Piensa paso a paso, busca errores, casos raros, fallos lógicos y riesgos; comprueba cálculos y di claramente qué podría salir mal y cómo evitarlo."]];
+const titleCase=s=>s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+async function mythosWorker(i,msgs){   // si su IA falla (502…), el siguiente del equipo hereda su trabajo
+  const [name,,how]=MYTHOS_ROLES[i];
+  const mates=MYTHOS_ROLES.filter((_,j)=>j!==i).map(r=>titleCase(r[0])).join(", ");
+  const sm=msgs.map(m=>({...m}));
+  sm[0].content+=`\n\nTU PAPEL EN EL EQUIPO: eres ${name}. ${how}\nTrabajas a la vez que otras mentes del equipo (${mates}); al final una de ellas fundirá todas las respuestas en una. Así que brilla en LO TUYO: da tu mejor aportación desde tu papel, sin relleno, pero responde a lo que se pide de forma completa por si eres el único que llega. No menciones al equipo ni tu papel en la respuesta.`;
+  let last;
+  for(let k=0;k<MYTHOS_ROLES.length;k++){ const m=MYTHOS_ROLES[(i+k)%MYTHOS_ROLES.length][1];
+    try{ return {m,r:await askOnce(m,sm)}; }catch(e){ last=e; await new Promise(r=>setTimeout(r,k?1000:500)); } }
+  throw last;
+}
+async function askMythos(messages){
+  const msgs=messages.map(m=>({...m}));
+  if(msgs[0]&&msgs[0].role==="system"&&typeof msgs[0].content==="string") msgs[0].content+="\n"+MYTHOS_PROMPT; else msgs.unshift({role:"system",content:MYTHOS_PROMPT});
+  const rs=await Promise.allSettled(MYTHOS_ROLES.map((_,i)=>mythosWorker(i,msgs)));
+  const ok=rs.map((r,i)=>r.status==="fulfilled"?{...r.value,name:titleCase(MYTHOS_ROLES[i][0])}:null).filter(Boolean);
+  if(!ok.length) throw new Error("las mentes de KatMythos están dormidas ahora mismo");
+  const sources=[].concat(...ok.map(o=>o.r.sources||[])).filter((s,i,a)=>a.findIndex(x=>x.url===s.url)===i);
+  if(ok.length===1) return {text:ok[0].r.text,sources};
+  const last=[...messages].reverse().find(m=>m.role==="user"&&typeof m.content==="string");
+  const fuse=[{role:"system",content:msgs[0].content+"\n\nCada mente de tu equipo ha respondido desde su papel: el Estratega (plan y visión), el Ingeniero (ejecución y código), el Escritor (claridad y estilo), el Investigador (hechos) y el Crítico (errores y riesgos). FÚNDELAS en UNA sola respuesta final, la mejor posible: la estructura del Estratega, el código y pasos del Ingeniero, la claridad del Escritor, los datos del Investigador, y aplica las correcciones del Crítico. Elimina repeticiones. Habla como una única voz (KatMythos). No menciones que hubo varias mentes ni sus papeles."},
+    {role:"user",content:"Mensaje del usuario:\n"+(last?last.content:"")+"\n\nRespuestas de tus mentes:\n"+ok.map(o=>`### ${o.name} (${o.m})\n${o.r.text}`).join("\n\n")}];
+  for(const fm of ["gpt-6",...ok.map(o=>o.m).filter(m=>m!=="gpt-6")]){   // si el que funde falla, otro hereda la fusión
+    try{ const f=await askOnce(fm,fuse); return {text:f.text,sources}; }catch(_){}
+  }
+  return {text:ok.map(o=>o.r.text).sort((a,b)=>b.length-a.length)[0],sources};
 }
 const FALLBACK={"gpt-6":"gpt-5-5","gpt-5-5":"gpt-6","claude-sonnet-3.5":"gpt-5-5","gemini-2.5-pro":"gpt-5-5","deepseek":"gpt-5-5"};
 // reintenta Bad Gateway (502), 503, 504 y cortes; si sigue, usa una IA parecida
@@ -417,6 +494,13 @@ async function send(override, image){
   if((!text&&!atts.length)||busy) return null;
   if(KatPlus.mode && typeof override!=="string" && !image && text) return KatPlus.run(text);
   if(FB&&FB.busy){ ktoast("📎 Espera un segundo","Todavía estoy leyendo un adjunto"); return null; }
+  if(text===MYTHOS_CODE&&!atts.length){
+    const first=!CFG.mythos; CFG.mythos=true; CFG.model="KatMythos"; saveCfg(); applyTheme();
+    inp.value=""; autosize(); if(!CUR.messages.length) $("list").innerHTML="";
+    const u={role:"user",content:text}, a={role:"assistant",content:first?"⟁ **KatMythos despierta.**\n\nTodas las mentes, una sola voz. Ya me tienes en el selector de modelos (te lo he dejado puesto). Pregúntame lo que quieras.":"⟁ KatMythos ya estaba despierto. Te lo dejo seleccionado."};
+    CUR.messages.push(u,a); $("list").appendChild(msgEl(u)); $("list").appendChild(msgEl(a)); CUR.updated=Date.now(); saveChats(); renderList(); scrollDown();
+    ktoast("⟁ KatMythos desbloqueado","Todas las mentes, una sola voz."); return null;
+  }
   if(atts.length) FB.take();
   const imgs=(image?[image]:[]).concat(KatFiles.allImages(atts));
   inp.value=""; autosize();
@@ -456,7 +540,7 @@ async function send(override, image){
 function openSheet(id){ renderSheet(); $(id).classList.add("show"); $("sheetScrim").classList.add("show"); }
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("show")); $("sheetScrim").classList.remove("show"); }
 function renderSheet(){
-  const g={}; MODELS.forEach(m=>(g[THEMES[FAMILY(m)].name]||=[]).push(m));
+  const g={}; MODELS.concat(CFG.mythos?["KatMythos"]:[]).forEach(m=>(g[THEMES[FAMILY(m)].name]||=[]).push(m));
   $("mList").innerHTML=Object.entries(g).map(([n,ms])=>`<h3>${n}</h3>`+ms.map(m=>`<button class="opt ${m===CFG.model?"on":""}" onclick="setModel('${m}')">${logoImg(m,20)}${pretty(m)}</button>`).join("")).join("");
   $("pList").innerHTML=Object.keys(PERSONAS).map(p=>`<button class="opt ${p===CFG.persona?"on":""}" onclick="setPersona('${p}')">${p}</button>`).join("");
 }
@@ -550,6 +634,7 @@ addEventListener("resize",sz);
 /* ---------- entrada ---------- */
 const inp=$("input"); function autosize(){inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,140)+"px"}
 inp.addEventListener("input",autosize);
+inp.addEventListener("input",e=>{ if(CFG.model==="KatMythos"&&!(e.inputType||"").startsWith("delete")) Fire.burst(inp,e.inputType==="insertFromPaste"?40:10); });
 inp.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey&&!/Android|iPhone|iPad/i.test(navigator.userAgent)){e.preventDefault();send()} });
 
 /* ---------- arranque ---------- */
@@ -564,7 +649,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.6.1";
+const APP_VERSION="1.6.2";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -672,6 +757,7 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
+    {v:"1.6.2",d:"10 dic 2026",c:["🔁 Mejoras internas en los modos que juntan varias IAs: si una falla, otra del equipo toma su trabajo.","👀 Algún secreto escondido…"]},
     {v:"1.6.0",d:"10 dic 2026",c:["🔮 KatOrb en el móvil (menú ＋): un orbe de cristal sale de arriba, te escucha y se convierte en una onda de luz que te contesta con voz. En iPhone sale de tu Dynamic Island de verdad.","⚙️ Configurable: voz, tono, velocidad, color de la luz, tamaño, sonido y conversación seguida.","📲 En el móvil, KatGPT ahora se usa instalado en la pantalla de inicio, como una app."]},
     {v:"1.5.1",d:"10 dic 2026",c:["🔁 Errores «Bad Gateway» y cortes: KatGPT reintenta solo y, si sigue, usa una IA parecida.","🧠 En el Coder, las IAs potentes ya no piden ayuda a IAs peores."]},
     {v:"1.5.0",d:"10 dic 2026",c:["✻ Coder EXPERIMENTAL en el móvil (menú ＋): un agente que programa en proyectos guardados en tu móvil, ejecuta Python y JavaScript de verdad, hace webs que ves al momento, usa tu GitHub (clonar, subir, crear repos), busca en internet y pide ayuda a una IA más potente si se atasca.","Comandos /init /review /plan /bug /feature /test /web /deshacer /compactar /zip y más.","🏷️ Cada chat nuevo recibe un título corto hecho por IA."]},
