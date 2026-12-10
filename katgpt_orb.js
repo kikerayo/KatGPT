@@ -242,7 +242,12 @@ window.KatOrb = (() => {
       " Responde en 1 a 3 frases cortas, naturales y cálidas, para decirlas EN VOZ ALTA: sin listas, sin markdown, sin emojis ni código. Si necesitas datos actuales, búscalos." +
       " Si te piden abrir una web o buscar en Google/YouTube/Maps, añade al final una línea exacta: [[abrir: https://...]].";
     hist.push({ role: "user", content: text });
-    const r = await askRaw(typeof CFG_MODEL === "string" ? CFG_MODEL : "gpt-6", [{ role: "system", content: sys }, ...hist.slice(-10)]);
+    const msgs = [{ role: "system", content: sys }, ...hist.slice(-10)];
+    // nunca quedarse pensando para siempre: 20 s máximo por intento, y si no, otra IA más rápida
+    const tmo = (pr, ms) => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(new Error("tardó demasiado")), ms))]);
+    let r;
+    try { r = await tmo(askOnce("gpt-5-5", msgs), 20000); }
+    catch (_) { caption("Un segundo…", "Pensando"); r = await tmo(askOnce("gpt-6", msgs), 25000); }
     const acts = [...r.text.matchAll(/\[\[abrir:\s*(.+?)\]\]/g)].map(m => m[1].trim());
     const said = r.text.replace(/\[\[abrir:.*?\]\]/g, "").trim();
     hist.push({ role: "assistant", content: said });
