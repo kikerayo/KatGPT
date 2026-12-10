@@ -36,8 +36,54 @@ M.inline = function(s){
   return s.replace(/\u0000(\d+)\u0000/g, (m, i) => "<code>" + codes[+i] + "</code>");
 };
 
+/* ---------- fórmulas matemáticas (LaTeX): $…$, $$…$$, \(…\), \[…\] ---------- */
+const GREEK = {alpha:"α",beta:"β",gamma:"γ",delta:"δ",epsilon:"ε",varepsilon:"ε",theta:"θ",lambda:"λ",mu:"μ",pi:"π",rho:"ρ",sigma:"σ",tau:"τ",phi:"φ",varphi:"φ",omega:"ω",
+  Delta:"Δ",Gamma:"Γ",Theta:"Θ",Lambda:"Λ",Pi:"Π",Sigma:"Σ",Phi:"Φ",Omega:"Ω",infty:"∞",cdot:"·",times:"×",div:"÷",pm:"±",mp:"∓",leq:"≤",le:"≤",geq:"≥",ge:"≥",
+  neq:"≠",ne:"≠",approx:"≈",equiv:"≡",to:"→",rightarrow:"→",Rightarrow:"⇒",leftarrow:"←",iff:"⇔",implies:"⇒",in:"∈",notin:"∉",subset:"⊂",cup:"∪",cap:"∩",
+  sum:"∑",prod:"∏",int:"∫",partial:"∂",nabla:"∇",forall:"∀",exists:"∃",degree:"°",circ:"°",ldots:"…",cdots:"⋯",dots:"…",quad:"  ",qquad:"    "};
+const SUP = {"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","+":"⁺","-":"⁻","n":"ⁿ","i":"ⁱ","x":"ˣ"};
+const SUB = {"0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉","+":"₊","-":"₋"};
+function texToText(t){   // por si KaTeX no carga (sin internet): lo deja legible
+  let s = t, prev;
+  do { prev = s;
+    s = s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (m, a, b) => `(${a})/(${b})`)
+         .replace(/\\sqrt\[([^\]]*)\]\{([^{}]*)\}/g, "$1√($2)").replace(/\\sqrt\{([^{}]*)\}/g, "√($1)")
+         .replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|boxed)\{([^{}]*)\}/g, "$1")
+         .replace(/\\(?:left|right|big|Big)\s*([()[\]|.])/g, (m, c) => c === "." ? "" : c);
+  } while (s !== prev);
+  s = s.replace(/\\([A-Za-z]+)/g, (m, w) => GREEK[w] ?? w)
+       .replace(/\^\{([^{}]*)\}|\^(.)/g, (m, a, b) => { const v = a ?? b; return [...v].every(c => SUP[c]) ? [...v].map(c => SUP[c]).join("") : "^(" + v + ")"; })
+       .replace(/_\{([^{}]*)\}|_(.)/g, (m, a, b) => { const v = a ?? b; return [...v].every(c => SUB[c]) ? [...v].map(c => SUB[c]).join("") : "_" + v; })
+       .replace(/\\[,;: !]/g, " ").replace(/[{}]/g, "").replace(/\\\\/g, " ");
+  return s;
+}
+function renderMath(tex, display){
+  if (window.katex){
+    try { return window.katex.renderToString(tex, {displayMode: display, throwOnError: false, output: "html"}); } catch(_){}
+  }
+  return `<span class="mathTxt${display ? " d" : ""}">${esc(texToText(tex))}</span>`;
+}
+const MATH_RE = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?=[^\s$])([^$\n]+?)(?<=\S)\$/g;
+function pullMath(text, store){
+  return text.replace(MATH_RE, (m, d1, d2, i1, i2) => {
+    const tex = d1 ?? d2 ?? i1 ?? i2, display = d1 != null || d2 != null;
+    // $…$ sencillo: solo si parece matemática (evita "cuesta $5 y $10")
+    if (i2 != null && !/[\\^_=+{}<>]|[a-zA-Z]\s*[0-9(]|^[a-zA-Z]$/.test(tex)) return m;
+    store.push(renderMath(tex.trim(), display));
+    const tok = "\u0001" + (store.length - 1) + "\u0001";
+    return display ? "\n" + tok + "\n" : tok;
+  });
+}
+M.math = function(html, store){ return html.replace(/\u0001(\d+)\u0001/g, (m, i) => store[+i] || ""); };
+
 /* ---------- bloques (sin bloques de código: los hace el host) ---------- */
 M.block = function(text){
+  const store = [];
+  text = pullMath(String(text), store);
+  const res = blockInner(text);
+  return store.length ? M.math(res, store) : res;
+};
+function blockInner(text){
   const lines = text.replace(/\r/g, "").split("\n"), out = [];
   let i = 0, para = [];
   const flush = () => { if (para.length){ out.push("<p>" + para.map(M.inline).join("<br>") + "</p>"); para = []; } };

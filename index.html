@@ -14,6 +14,7 @@
 <script src="katgpt_coder.js"></script>
 <script src="katgpt_orb.js"></script>
 <script src="katgpt_install.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><style>.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}.mathTxt{font-family:"Cambria Math","Times New Roman",serif;font-style:italic}.mathTxt.d{display:block;text-align:center;margin:8px 0;font-size:1.15em}</style>
 <script src="katgpt_md.js"></script>
 <script src="katgpt_files.js"></script>
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -453,9 +454,36 @@ async function mythosWorker(i,msgs){   // si su IA falla (502…), el siguiente 
     try{ return {m,r:await askOnce(m,sm)}; }catch(e){ last=e; await new Promise(r=>setTimeout(r,k?1000:500)); } }
   throw last;
 }
+/* KatMythos en el Coder: todo el equipo trabaja con herramientas; no se espera a las lentas y la fusión debe conservar los bloques */
+const M_TOOL_RE=()=>/```(escribir|editar|buscar|plan|leer|listar|ejecutar|memoria|subagente|artefacto|investigar|preguntar|github|consultar|delegar|borrar)[ \t]*([^\n]*)\n([\s\S]*?)```/g;
+const M_REFUSE=/no (tengo|dispongo de|cuento con) (acceso|herramientas?|ejecutor)|no puedo (acceder|ejecutar|escribir|crear)|no voy a simular|as an ai|i (can't|cannot) (access|run)/i;
+const mBlocks=s=>[...String(s).matchAll(M_TOOL_RE())].length;
+const mCut=s=>(String(s).match(/```(escribir|editar|ejecutar|plan|artefacto)\b/g)||[]).length>mBlocks(s);
+const mGood=s=>!M_REFUSE.test(s)&&!mCut(s);
+const MYTHOS_TOOLS_NOTE="\n\nMODO CODER: tienes herramientas REALES (los bloques de arriba) y KatGPT las ejecuta de verdad. NUNCA digas que no tienes herramientas o acceso: úsalas. Responde SIEMPRE con los bloques que hagan avanzar la tarea, escritos EXACTAMENTE como se indica y bien cerrados.";
+async function mythosTools(msgs){
+  const base=msgs.map(m=>({...m})); base[0].content+=MYTHOS_TOOLS_NOTE;
+  const drafts={}; let firstGood=null, left=MYTHOS_ROLES.length, wake;
+  MYTHOS_ROLES.forEach((_,i)=>mythosWorker(i,base).then(d=>{ drafts[i]=d; if(firstGood===null&&mGood(d.r.text)) firstGood=Date.now(); },()=>{}).finally(()=>{ left--; wake&&wake(); }));
+  const t0=Date.now();
+  while(left>0 && Date.now()-t0<180000 && !(firstGood!==null && Date.now()-firstGood>=20000))
+    await new Promise(r=>{ wake=r; setTimeout(r,500); });
+  const all=Object.entries(drafts); if(!all.length) throw new Error("las mentes de KatMythos están dormidas ahora mismo");
+  const good=all.filter(([,d])=>mGood(d.r.text)); const pool=good.length?good:all;
+  const pref={1:0,0:1,4:2,2:3,3:4};
+  const best=pool.slice().sort((a,b)=>(mBlocks(b[1].r.text)-mBlocks(a[1].r.text))||((pref[a[0]]??9)-(pref[b[0]]??9)))[0][1].r;
+  if(pool.length===1) return best;
+  const needTools=pool.some(([,d])=>mBlocks(d.r.text));
+  const blob=pool.map(([i,d])=>`### ${titleCase(MYTHOS_ROLES[i][0])} (${d.m})\n${d.r.text.slice(0,30000)}`).join("\n\n");
+  const fuse=[{role:"system",content:base[0].content+"\n\nCada mente de tu equipo ha propuesto el siguiente paso desde su papel. FÚNDELAS en UN solo mensaje final: elige el mejor plan, el mejor código y los mejores bloques de herramientas, y aplica las correcciones del Crítico. Copia los bloques de herramientas EXACTAMENTE con su formato (```tipo ruta ... ```) y ciérralos todos. No menciones al equipo."},
+    {role:"user",content:"Propuestas de tus mentes:\n\n"+blob}];
+  try{ const f=await askOnce("gpt-6",fuse); if(mGood(f.text)&&(!needTools||mBlocks(f.text))) return f; }catch(_){}
+  return best;
+}
 async function askMythos(messages){
   const msgs=messages.map(m=>({...m}));
   if(msgs[0]&&msgs[0].role==="system"&&typeof msgs[0].content==="string") msgs[0].content+="\n"+MYTHOS_PROMPT; else msgs.unshift({role:"system",content:MYTHOS_PROMPT});
+  if(String(msgs[0].content).includes("MODO AGENTE DE CÓDIGO")) return mythosTools(msgs);
   const rs=await Promise.allSettled(MYTHOS_ROLES.map((_,i)=>mythosWorker(i,msgs)));
   const ok=rs.map((r,i)=>r.status==="fulfilled"?{...r.value,name:titleCase(MYTHOS_ROLES[i][0])}:null).filter(Boolean);
   if(!ok.length) throw new Error("las mentes de KatMythos están dormidas ahora mismo");
@@ -649,7 +677,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.6.2";
+const APP_VERSION="1.6.3";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -757,6 +785,7 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
+    {v:"1.6.3",d:"10 dic 2026",c:["🛠️ El Coder funciona mejor con los modos de varias IAs: ya no se quedan atascados ni dicen que no tienen herramientas.","➗ Las fórmulas matemáticas ahora se ven bien (antes salía texto raro como \\frac o $x^2$)."]},
     {v:"1.6.2",d:"10 dic 2026",c:["🔁 Mejoras internas en los modos que juntan varias IAs: si una falla, otra del equipo toma su trabajo.","👀 Algún secreto escondido…"]},
     {v:"1.6.0",d:"10 dic 2026",c:["🔮 KatOrb en el móvil (menú ＋): un orbe de cristal sale de arriba, te escucha y se convierte en una onda de luz que te contesta con voz. En iPhone sale de tu Dynamic Island de verdad.","⚙️ Configurable: voz, tono, velocidad, color de la luz, tamaño, sonido y conversación seguida.","📲 En el móvil, KatGPT ahora se usa instalado en la pantalla de inicio, como una app."]},
     {v:"1.5.1",d:"10 dic 2026",c:["🔁 Errores «Bad Gateway» y cortes: KatGPT reintenta solo y, si sigue, usa una IA parecida.","🧠 En el Coder, las IAs potentes ya no piden ayuda a IAs peores."]},
