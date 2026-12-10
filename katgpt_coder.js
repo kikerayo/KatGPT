@@ -4,8 +4,11 @@
    Usa lo de index.html: askRaw(), ask(), CFG, esc(), md(), ktoast(). */
 window.KatCoder = (() => {
   const LS = "kat_coder_v1";
-  const STRONG = ["gpt-6", "claude-sonnet-3.5", "gpt-5-5", "gemini-2.5-pro"];
-  const strongFor = m => STRONG.find(x => x.toLowerCase() !== String(m).toLowerCase()) || STRONG[0];
+  const STRONG = ["gpt-6", "gpt-5-5", "claude-sonnet-3.5", "gemini-2.5-pro"];   // de más a menos potente
+  const TOP = ["katmega", "opus 5.5", "fable", "gpt-6"];
+  // siempre sube de nivel; si ya es de las más potentes, ella misma (nunca pide ayuda a una peor)
+  const strongFor = m => { const l = String(m).toLowerCase(); return TOP.includes(l) ? m : STRONG.map(x => x.toLowerCase()).includes(l) && l === STRONG[0] ? m : STRONG[0]; };
+  const peerFor = m => String(m).toLowerCase() === "gpt-6" ? "claude-sonnet-3.5" : "gpt-6";
   const TOOLS = "escribir|editar|buscar|plan|leer|listar|ejecutar|memoria|subagente|artefacto|investigar|preguntar|github|consultar|delegar|borrar";
   const TOOL_RE = () => new RegExp("```(" + TOOLS + ")[ \\t]*([^\\n]*)\\n([\\s\\S]*?)```", "g");
   const REFUSE = /no hay (ninguna |una )?herramienta|no (está|están|tengo) disponibles?|no voy a afirmar|en esta sesi[oó]n no|no (tengo|dispongo de|cuento con) (disponible )?(una |ninguna )?(herramienta|acceso)|no puedo (acceder|abrir|leer|modificar|crear|escribir|ejecutar|ver|hacer)|p[eé]ga(lo|me|melo)? aqu[ií]|as an ai|i (can't|cannot|don't have)/i;
@@ -439,7 +442,7 @@ console={log:__f,info:__f,warn:__f,error:__f};onmessage=async()=>{try{await (asy
     }
     if (k === "github") return await github(arg, body);
     if (k === "consultar") {
-      const big = strongFor(model);
+      const big = strongFor(model) !== model ? strongFor(model) : peerFor(model);
       const ctx = p.chat.slice(-10).map(m => m.role + ": " + String(m.content).slice(0, 1000)).join("\n");
       const r = await askRaw(big, [{ role: "system", content: "Eres una IA experta que ayuda a otra IA agente atascada programando. Da un consejo concreto (pasos, código, causa del error). En español." },
         { role: "user", content: "Contexto:\n" + ctx + "\n\nSU PREGUNTA:\n" + (body.trim() || arg) }]);
