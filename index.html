@@ -503,7 +503,7 @@ async function askRaw(model,messages){
   let last;
   for(const [i,m] of [model,model,model,FALLBACK[model]||"gpt-5-5"].entries()){
     try{ return await askOnce(m,messages); }
-    catch(e){ last=e; if(!/HTTP (429|500|502|503|504|520|522|524)|Failed to fetch|NetworkError|network|gateway|overloaded/i.test(e.message)) throw e;
+    catch(e){ last=e; if(!/HTTP (429|500|502|503|504|520|522|524)|Failed to fetch|NetworkError|network|gateway|overloaded|vac[ií]a/i.test(e.message)) throw e;
       await new Promise(r=>setTimeout(r,1500*(i+1))); }
   }
   throw last;
@@ -513,7 +513,9 @@ async function askOnce(model,messages){
   if(!r.ok) throw new Error("HTTP "+r.status);
   const d=await r.json(); if(d.error) throw new Error(d.error.message||d.error);
   const sources=KatMD.sourcesFrom(d.search_metadata);
-  return {text:KatMD.clean(d.choices[0].message.content||"",sources), sources};
+  const text=KatMD.clean(d.choices[0].message.content||"",sources);
+  if(!text.replace(/[\s​-‍﻿]+/g,"")) throw new Error("respuesta vacía");   // cuenta como fallo: se reintenta o releva otra IA
+  return {text, sources};
 }
 let FB=null;  // adjuntos
 async function send(override, image){
@@ -677,7 +679,7 @@ function start(){
 sz(); requestAnimationFrame(ds); applyTheme();
 if(!ME) showCreate(); else if(ME.pin) showLogin(); else start();
 /* ---------- se actualiza sola: mira version.json al abrir y al volver a la app ---------- */
-const APP_VERSION="1.6.3";
+const APP_VERSION="1.6.4";
 async function checkWebUpdate(){
   if(!location.protocol.startsWith("http")) return;
   try{
@@ -785,6 +787,7 @@ function setC(k,v){ PRESETS.custom[k]=v; CFG.design.custom=Object.assign({},PRES
 <script>
 window.KatNews=(()=>{
   const LOG=[
+    {v:"1.6.4",d:"10 dic 2026",c:["🧩 Arreglado: a veces salía una respuesta vacía (un hueco gigante sin texto). Ahora KatGPT lo reintenta solo o le pasa el trabajo a otra IA."]},
     {v:"1.6.3",d:"10 dic 2026",c:["🛠️ El Coder funciona mejor con los modos de varias IAs: ya no se quedan atascados ni dicen que no tienen herramientas.","➗ Las fórmulas matemáticas ahora se ven bien (antes salía texto raro como \\frac o $x^2$)."]},
     {v:"1.6.2",d:"10 dic 2026",c:["🔁 Mejoras internas en los modos que juntan varias IAs: si una falla, otra del equipo toma su trabajo.","👀 Algún secreto escondido…"]},
     {v:"1.6.0",d:"10 dic 2026",c:["🔮 KatOrb en el móvil (menú ＋): un orbe de cristal sale de arriba, te escucha y se convierte en una onda de luz que te contesta con voz. En iPhone sale de tu Dynamic Island de verdad.","⚙️ Configurable: voz, tono, velocidad, color de la luz, tamaño, sonido y conversación seguida.","📲 En el móvil, KatGPT ahora se usa instalado en la pantalla de inicio, como una app."]},
